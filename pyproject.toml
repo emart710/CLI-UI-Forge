@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cli-ui-forge"
+version = "0.2.0"
+description = "Local-first factory that turns CLI tools into reviewable desktop web apps"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "CLI UI Forge contributors"}]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest-cov>=5"]
+
+[project.scripts]
+cli-ui-forge = "cli_ui_forge.server:main"
+
+[tool.setuptools.packages.find]
+include = ["cli_ui_forge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--cov=cli_ui_forge",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--cov-fail-under=75",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["cli_ui_forge"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+line-length = 120
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_configs = true
