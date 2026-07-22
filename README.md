@@ -30,6 +30,8 @@ From a checkout or extracted archive:
 ./install.sh
 ```
 
+The installer copies only the runtime application files and preserves user settings, local state, and generated apps already under the user data directory.
+
 From source without installing:
 
 ```bash
