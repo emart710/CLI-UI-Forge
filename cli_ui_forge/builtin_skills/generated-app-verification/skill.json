@@ -1,0 +1,23 @@
+{
+  "skill_id": "generated-app-verification",
+  "name": "generated-app-verification",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-alpha.1",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["generated_app_verification"],
+  "permissions": [],
+  "supported_frameworks": ["generic"],
+  "input_schema": {"type": "generated_app"},
+  "output_schema": {"type": "verification_report"},
+  "test_suite": ["tests/test_local_guide.py"],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}

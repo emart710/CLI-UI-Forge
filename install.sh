@@ -22,10 +22,10 @@ remove_stale_install_artifacts() {
     \( -type d \( -name __pycache__ -o -name .pytest_cache -o -name .mypy_cache -o -name .ruff_cache -o -name htmlcov -o -name dist -o -name logs \) -prune -exec rm -rf {} + \)
   find "$INSTALL_DIR" \
     \( -path "$INSTALL_DIR/generated" -o -path "$INSTALL_DIR/generated/*" \) -prune -o \
-    \( -type f \( -name "*.pyc" -o -name "*.pyo" -o -name ".coverage" -o -name "coverage.xml" -o -name ".DS_Store" -o -name "*.tmp" -o -name "*.swp" -o -name "*~" \) -delete \)
+    \( -type f \( -name "*.pyc" -o -name "*.pyo" -o -name ".coverage" -o -name "coverage.xml" -o -name ".DS_Store" -o -name "*.tmp" -o -name "*.swp" -o -name "*~" \) -exec rm -f {} + \)
   find "$INSTALL_DIR" \
     \( -path "$INSTALL_DIR/generated" -o -path "$INSTALL_DIR/generated/*" \) -prune -o \
-    \( -type f \( -name "*.sqlite" -o -name "*.sqlite3" \) ! -name "state.sqlite3" -delete \)
+    \( -type f \( -name "*.sqlite" -o -name "*.sqlite3" \) ! -name "state.sqlite3" -exec rm -f {} + \)
 }
 
 copy_file() {

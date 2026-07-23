@@ -1,0 +1,23 @@
+{
+  "skill_id": "release-verification",
+  "name": "release-verification",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-alpha.1",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["release_verification"],
+  "permissions": [],
+  "supported_frameworks": ["generic"],
+  "input_schema": {"type": "release_artifacts"},
+  "output_schema": {"type": "release_report"},
+  "test_suite": [],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">CLI UI Forge alpha home screen</title>
+  <desc id="desc">A screenshot-style illustration of the CLI UI Forge local web interface.</desc>
+  <rect width="1280" height="760" fill="#0b0f14"/>
+  <rect x="70" y="56" width="1140" height="648" rx="14" fill="#111820" stroke="#304052"/>
+  <text x="104" y="118" fill="#f3f7fb" font-family="Arial, sans-serif" font-size="46" font-weight="700">CLI UI Forge</text>
+  <text x="104" y="156" fill="#aebdcc" font-family="Arial, sans-serif" font-size="22">Turn local CLI tools into reviewable desktop web apps.</text>
+  <rect x="104" y="202" width="690" height="70" rx="8" fill="#081019" stroke="#3a5068"/>
+  <text x="128" y="246" fill="#dfe8f2" font-family="Menlo, Consolas, monospace" font-size="22">python examples/demo_cli.py --name Ada</text>
+  <rect x="816" y="202" width="260" height="70" rx="8" fill="#57c7a3"/>
+  <text x="878" y="246" fill="#061014" font-family="Arial, sans-serif" font-size="22" font-weight="700">Analyze</text>
+  <rect x="104" y="316" width="318" height="150" rx="8" fill="#17212b" stroke="#2d3d4d"/>
+  <text x="132" y="362" fill="#f3f7fb" font-family="Arial, sans-serif" font-size="26" font-weight="700">Local only</text>
+  <text x="132" y="400" fill="#aebdcc" font-family="Arial, sans-serif" font-size="18">Loopback server, no cloud</text>
+  <rect x="482" y="316" width="318" height="150" rx="8" fill="#17212b" stroke="#2d3d4d"/>
+  <text x="510" y="362" fill="#f3f7fb" font-family="Arial, sans-serif" font-size="26" font-weight="700">Approval gates</text>
+  <text x="510" y="400" fill="#aebdcc" font-family="Arial, sans-serif" font-size="18">Preview before each run</text>
+  <rect x="860" y="316" width="318" height="150" rx="8" fill="#17212b" stroke="#2d3d4d"/>
+  <text x="888" y="362" fill="#f3f7fb" font-family="Arial, sans-serif" font-size="26" font-weight="700">Local Guide</text>
+  <text x="888" y="400" fill="#aebdcc" font-family="Arial, sans-serif" font-size="18">Deterministic or Ollama-backed</text>
+  <rect x="104" y="516" width="506" height="94" rx="8" fill="#101923" stroke="#2d3d4d"/>
+  <text x="132" y="556" fill="#9dc0ff" font-family="Arial, sans-serif" font-size="22" font-weight="700">Second Brain</text>
+  <text x="132" y="588" fill="#aebdcc" font-family="Arial, sans-serif" font-size="18">Memories, skills, feedback, candidates</text>
+  <rect x="672" y="516" width="506" height="94" rx="8" fill="#101923" stroke="#2d3d4d"/>
+  <text x="700" y="556" fill="#9dc0ff" font-family="Arial, sans-serif" font-size="22" font-weight="700">Import App</text>
+  <text x="700" y="588" fill="#aebdcc" font-family="Arial, sans-serif" font-size="18">Safe Repo-to-App Studio alpha path</text>
+</svg>
