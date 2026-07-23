@@ -13,11 +13,12 @@ from .brain.reflection import ReflectionService
 from .brain.skills import SkillRegistry, validate_skill
 from .server import REPO_ROOT, _data_dir, main as server_main
 from .storage import Storage
+from .studio import RepoToAppStudio
 
 
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in {"brain", "skills"}:
+    if not argv or argv[0] not in {"brain", "skills", "import", "apps"}:
         server_main()
         return
     parser = _parser()
@@ -26,10 +27,13 @@ def main(argv: list[str] | None = None) -> None:
     brain = storage.brain()
     if args.namespace == "brain":
         result = _brain_command(args, brain)
-    else:
+    elif args.namespace == "skills":
         registry = SkillRegistry(REPO_ROOT / "skills", brain)
         registry.register_builtins()
         result = _skills_command(args, registry)
+    else:
+        studio = RepoToAppStudio(storage.path, _data_dir(), brain)
+        result = _studio_command(args, studio)
     _emit(result, as_json=bool(getattr(args, "json", False)))
 
 
@@ -73,6 +77,14 @@ def _parser() -> argparse.ArgumentParser:
     test = _add_json(skills_sub.add_parser("test", help="Validate a skill without executing scripts"))
     test.add_argument("skill_id")
 
+    import_app = _add_json(sub.add_parser("import", help="Import a source into Repo-to-App Studio"))
+    import_app.add_argument("source", nargs=argparse.REMAINDER)
+
+    apps = sub.add_parser("apps", help="Inspect imported Repo-to-App Studio apps")
+    apps_sub = apps.add_subparsers(dest="command", required=True)
+    _add_json(apps_sub.add_parser("list", help="List imported apps"))
+    show = _add_json(apps_sub.add_parser("show", help="Show an imported app"))
+    show.add_argument("project_id")
     return parser
 
 
@@ -133,6 +145,18 @@ def _skills_command(args: argparse.Namespace, registry: SkillRegistry) -> dict[s
     raise SystemExit("Unsupported skills command.")
 
 
+def _studio_command(args: argparse.Namespace, studio: RepoToAppStudio) -> dict[str, Any]:
+    if args.namespace == "import":
+        source = " ".join(args.source).strip()
+        return {"project": studio.import_source(source)}
+    if args.namespace == "apps":
+        if args.command == "list":
+            return {"projects": studio.list_projects()}
+        if args.command == "show":
+            return {"project": studio.get_project(args.project_id)}
+    raise SystemExit("Unsupported studio command.")
+
+
 def _emit(payload: dict[str, Any], *, as_json: bool) -> None:
     if as_json:
         print(json.dumps(payload, indent=2, sort_keys=True))
@@ -149,6 +173,15 @@ def _emit(payload: dict[str, Any], *, as_json: bool) -> None:
     elif "candidates" in payload:
         for item in payload["candidates"]:
             print(f"{item['candidate_id']} {item['status']} {item['title']}")
+    elif "projects" in payload:
+        for item in payload["projects"]:
+            print(f"{item['project_id']} {item['status']} {item['name']}")
+    elif "project" in payload:
+        project = payload["project"]
+        print(f"project_id: {project['project_id']}")
+        print(f"name: {project['name']}")
+        print(f"status: {project['status']}")
+        print(f"generated_source_dir: {project['generated_source_dir']}")
     else:
         for key, value in payload.items():
             print(f"{key}: {value}")

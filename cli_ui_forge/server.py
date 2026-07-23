@@ -11,7 +11,7 @@ import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .ai import DEFAULT_MODEL
 from .ai.models import AISettings, GuideRequest
@@ -27,6 +27,7 @@ from .brain.skills import SkillRegistry
 from .generator import generate_app
 from .models import Analysis
 from .storage import Storage
+from .studio import RepoToAppStudio
 
 ANALYSES: dict[str, Analysis] = {}
 CSRF = secrets.token_urlsafe(24)
@@ -55,6 +56,11 @@ def get_storage() -> Storage:
 
 def get_brain():
     return get_storage().brain()
+
+
+def get_studio() -> RepoToAppStudio:
+    storage = get_storage()
+    return RepoToAppStudio(storage.path, _data_dir(), storage.brain())
 
 
 def get_skill_registry() -> SkillRegistry:
@@ -327,13 +333,105 @@ def render_home(message: str = "") -> bytes:
     body = f"""<h1>CLI UI Forge</h1>
 <p>Enter an installed command, executable path, Python CLI file, or local project folder. The forge reads help metadata, builds a reviewable form, and creates a separate clickable desktop app only after approval.</p>{msg}
 <div class='grid'><div class='mini'><strong>Local only</strong><p class='muted'>Binds to 127.0.0.1 and uses no cloud service.</p></div><div class='mini'><strong>Local Guide</strong><p class='muted'>Ollama status: {esc(ai_status)}. Default model: {esc(DEFAULT_MODEL)}.</p></div><div class='mini'><strong>Approval gates</strong><p class='muted'>Analyze → review → approve generation → preview every run.</p></div></div>
-<p><a class='button secondary' href='/settings'>Local AI settings</a> <a class='button secondary' href='/brain'>Second Brain</a></p>
+<p><a class='button secondary' href='/settings'>Local AI settings</a> <a class='button secondary' href='/brain'>Second Brain</a> <a class='button secondary' href='/import'>Import App</a> <a class='button secondary' href='/projects'>App Library</a></p>
 <form method='post' action='/analyze'><input type='hidden' name='csrf' value='{esc(CSRF)}'>
 <label for='target'><h2>What app needs a UI?</h2></label><input autofocus id='target' name='target' type='text' placeholder='Examples: nmap, ~/my-tool/cli.py, ~/Projects/my-cli' required>
 <div class='row'><input id='ai' type='checkbox' name='use_ai' value='yes'{" checked" if settings.enable_local_ai and status.service_reachable else ""}><label for='ai'>Use local Ollama to improve detected fields</label></div>
 <label for='model'>Ollama model</label><input id='model' name='model' type='text' value='{esc(settings.selected_model or DEFAULT_MODEL)}'>
 <button>Analyze app</button></form>"""
     return page(body, guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_import_app(message: str = "", source: str = "") -> bytes:
+    msg = f"<p class='warn'>{esc(message)}</p>" if message else ""
+    body = f"""<h1>Import App</h1>
+<p class='muted'>Repo-to-App Studio parses the source first, runs deterministic Repo X-Ray analysis, creates a capability schema, and exports a runnable local app source bundle with a safe generated inspection command. Network clone, package installation, help probing, imported-code execution, desktop shortcuts, and host installation remain blocked until later explicit approval gates.</p>{msg}
+<p><a class='button secondary' href='/'>Forge</a> <a class='button secondary' href='/projects'>App Library</a></p>
+<form method='post' action='/import'><input type='hidden' name='csrf' value='{esc(CSRF)}'>
+<label for='source'><h2>Source</h2></label>
+<textarea autofocus id='source' name='source' placeholder='Examples:
+https://github.com/owner/repository
+~/Projects/my-cli
+pipx install yt-dlp
+npm install -g some-cli'>{esc(source)}</textarea>
+<button>Analyze Import</button></form>
+<div class='grid'>
+<div class='mini'><strong>Safe intake</strong><p class='muted'>Installation commands are parsed as plans, not executed.</p></div>
+<div class='mini'><strong>Repo X-Ray</strong><p class='muted'>Local files are inspected with static deterministic detectors.</p></div>
+<div class='mini'><strong>Generated app</strong><p class='muted'>The source export is a runnable local app shell with captured stdout, stderr, and exit status for its safe generated inspection command.</p></div>
+</div>"""
+    return page(body, title="Import App", guide_context={"mode": "forge_guide", "projectId": "repo-to-app-studio"})
+
+
+def render_projects() -> bytes:
+    projects = get_studio().list_projects()
+    row_items = []
+    for project in projects:
+        intake = cast(dict[str, Any], project.get("intake", {}))
+        row_items.append(
+            f"<tr><td><a href='/projects/{esc(project['project_id'])}'>{esc(project['name'])}</a></td><td>{esc(project['status'])}</td><td>{esc(intake.get('source_type', ''))}</td><td>{esc(project['updated_at'])}</td><td><code>{esc(project['project_id'])}</code></td></tr>"
+        )
+    rows = "".join(row_items)
+    if not rows:
+        rows = "<tr><td colspan='5' class='muted'>No imported apps yet.</td></tr>"
+    body = f"""<h1>App Library</h1>
+<p class='muted'>Imported sources and generated runnable exports are saved here with deterministic X-Ray reports, capability schemas, blueprints, build proof and audit trail.</p>
+<p><a class='button secondary' href='/'>Forge</a> <a class='button secondary' href='/import'>Import App</a></p>
+<table><thead><tr><th>App</th><th>Status</th><th>Source type</th><th>Updated</th><th>Project ID</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(body, title="App Library", guide_context={"mode": "forge_guide", "projectId": "repo-to-app-studio"})
+
+
+def render_project_detail(project_id: str) -> bytes:
+    try:
+        project = get_studio().get_project(project_id)
+    except ValueError as exc:
+        return page(f"<h1>Project not found</h1><p class='bad'>{esc(exc)}</p>", title="Project not found")
+    intake = cast(dict[str, Any], project["intake"])
+    xray = cast(dict[str, Any], project["xray"])
+    schema = cast(dict[str, Any], project["capability_schema"])
+    build_report = cast(dict[str, Any], project["build_report"])
+    commands = [item for item in schema.get("commands", []) if isinstance(item, dict)]
+    command_items = []
+    for command in commands:
+        base_command = [str(item) for item in command.get("base_command", []) if isinstance(item, str)]
+        command_items.append(
+            f"<tr><td>{esc(command.get('name', ''))}</td><td>{esc(len(command.get('arguments', [])))}</td><td>{esc(command.get('destructive', False))}</td><td><pre>{esc(shlex.join(base_command))}</pre></td></tr>"
+        )
+    command_rows = "".join(command_items)
+    if not command_rows:
+        command_rows = "<tr><td colspan='4' class='muted'>No executable bindings have been approved yet.</td></tr>"
+    blueprints = [item for item in cast(list[Any], project["blueprints"]) if isinstance(item, dict)]
+    blueprint_rows = "".join(
+        f"<div class='mini'><strong>{esc(item.get('name', ''))}</strong><p>{esc(item.get('description', ''))}</p><p class='muted'>{esc(item.get('expected_build_complexity', ''))} complexity</p></div>"
+        for item in blueprints
+    )
+    audit_items = [item for item in cast(list[Any], project.get("audit", [])) if isinstance(item, dict)]
+    audit_rows = "".join(
+        f"<tr><td>{esc(item.get('created_at', ''))}</td><td>{esc(item.get('event_type', ''))}</td><td><pre>{esc(json.dumps(item.get('payload', {}), sort_keys=True))}</pre></td></tr>"
+        for item in audit_items
+    )
+    if not audit_rows:
+        audit_rows = "<tr><td colspan='3' class='muted'>No audit events recorded.</td></tr>"
+    test_items = [item for item in build_report.get("tests", []) if isinstance(item, dict)]
+    tests = "".join(
+        f"<li>{esc(item.get('name', 'test'))}: {esc('passed' if item.get('passed') else 'failed')}</li>"
+        for item in test_items
+    )
+    body = f"""<h1>{esc(project["name"])}</h1>
+<p><a class='button secondary' href='/projects'>App Library</a> <a class='button secondary' href='/import'>Import Another</a></p>
+<div class='grid'>
+<div class='mini'><strong>Status</strong><p>{esc(project["status"])}</p></div>
+<div class='mini'><strong>Source type</strong><p>{esc(intake.get("source_type", ""))}</p></div>
+<div class='mini'><strong>Fingerprint</strong><p><code>{esc(intake.get("source_fingerprint", ""))}</code></p></div>
+<div class='mini'><strong>Generated source</strong><p><code>{esc(project["generated_source_dir"])}</code></p></div>
+</div>
+<h2>Commands</h2><table><thead><tr><th>Name</th><th>Inputs</th><th>Destructive</th><th>Preview binding</th></tr></thead><tbody>{command_rows}</tbody></table>
+<h2>Blueprints</h2><div class='grid'>{blueprint_rows}</div>
+<h2>Build Proof</h2><ul>{tests}</ul><pre>{esc(json.dumps(build_report, indent=2, sort_keys=True))}</pre>
+<h2>Repo X-Ray</h2><pre>{esc(json.dumps(xray, indent=2, sort_keys=True))}</pre>
+<h2>Capability Schema</h2><pre>{esc(json.dumps(schema, indent=2, sort_keys=True))}</pre>
+<h2>Audit</h2><table><thead><tr><th>Created</th><th>Event</th><th>Payload</th></tr></thead><tbody>{audit_rows}</tbody></table>"""
+    return page(body, title=str(project["name"]), guide_context={"mode": "forge_guide", "projectId": project_id})
 
 
 def render_brain_overview() -> bytes:
@@ -658,6 +756,19 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/settings":
             self._send(render_settings())
             return
+        if path == "/import":
+            self._send(render_import_app())
+            return
+        if path == "/projects":
+            self._send(render_projects())
+            return
+        if path.startswith("/projects/"):
+            project_id = urllib.parse.unquote(path[len("/projects/") :])
+            if "/" in project_id or not project_id:
+                self._send(page("<h1>Not found</h1>"), 404)
+                return
+            self._send(render_project_detail(project_id))
+            return
         if path == "/brain":
             self._send(render_brain_overview())
             return
@@ -695,6 +806,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/skills" or path.startswith("/api/skills/"):
             self._handle_skills_get(path)
             return
+        if path == "/api/studio/status" or path == "/api/studio/projects" or path.startswith("/api/studio/projects/"):
+            self._handle_studio_get(path)
+            return
         if path == "/api/ai/status":
             settings = load_ai_settings()
             self._send_json(
@@ -730,6 +844,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/ai/"):
             self._handle_ai_post(path)
             return
+        if path.startswith("/api/studio/"):
+            self._handle_studio_post(path)
+            return
         if path.startswith("/api/brain/") or path.startswith("/api/skills/"):
             self._handle_brain_or_skill_post(path)
             return
@@ -743,6 +860,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/brain/search":
             self._send(render_brain_search_results(form))
+            return
+        if path == "/import":
+            source = form.get("source", [""])[0]
+            try:
+                project = get_studio().import_source(source)
+            except ValueError as exc:
+                self._send(render_import_app(str(exc), source), 400)
+                return
+            self._send(render_project_detail(str(project["project_id"])))
             return
         if path == "/brain/feedback":
             self._handle_brain_feedback_form(form)
@@ -874,6 +1000,45 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": str(exc)}, 400)
             return
         self._send_json(response.to_dict())
+
+    def _handle_studio_get(self, path: str) -> None:
+        try:
+            studio = get_studio()
+            if path == "/api/studio/status":
+                self._send_json(studio.status())
+                return
+            if path == "/api/studio/projects":
+                self._send_json({"projects": studio.list_projects()})
+                return
+            prefix = "/api/studio/projects/"
+            if path.startswith(prefix):
+                project_id = urllib.parse.unquote(path[len(prefix) :])
+                if "/" in project_id or not project_id:
+                    self._send_json({"error": "Not found"}, 404)
+                    return
+                self._send_json({"project": studio.get_project(project_id)})
+                return
+            self._send_json({"error": "Not found"}, 404)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+
+    def _handle_studio_post(self, path: str) -> None:
+        if not self._csrf_header_ok():
+            self._send_json({"error": "Invalid session token"}, 403)
+            return
+        try:
+            payload = self._json()
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json({"error": str(exc)}, 400)
+            return
+        try:
+            if path == "/api/studio/import":
+                source = str(payload.get("source", ""))[:4000]
+                self._send_json({"project": get_studio().import_source(source)})
+                return
+            self._send_json({"error": "Not found"}, 404)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
 
     def _handle_brain_get(self, path: str, query: str = "") -> None:
         brain = get_brain()
