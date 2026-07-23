@@ -10,6 +10,8 @@ CLI UI Forge is a local-first toolkit for turning CLI tools into reviewable desk
 - Optionally uses a local Ollama model to improve field labels and descriptions.
 - Adds a **Local Guide** assistant panel that explains CLI UI Forge, analyzed applications, generated forms, command previews, and failed runs.
 - Uses local evidence first: generated schema fields, captured help output, README/docs excerpts, form values, command previews, and execution results when allowed.
+- Maintains a **Second Brain** of redacted evidence, completed episodes, feedback, candidate lessons, evaluation results, and versioned Agent Skills.
+- Retrieves previous project experience for the Local Guide and future generation decisions while keeping provenance visible.
 - Generates a local web app with a previewed command flow and explicit approval gates.
 - Creates a desktop launcher and install/uninstall helpers for normal Linux desktop use.
 
@@ -21,6 +23,7 @@ CLI UI Forge is a local-first toolkit for turning CLI tools into reviewable desk
 - It does not send assistant context to cloud AI providers.
 - It does not silently install Ollama or download models.
 - It does not claim the Local Guide understands every CLI perfectly; the guide is grounded in detected local evidence.
+- It does not train model weights, silently edit CLI UI Forge, auto-promote model output, or auto-install skills.
 
 ## Installation
 
@@ -68,6 +71,21 @@ Responses are labeled as either **Local AI explanation** or **Built-in determini
 
 Use **Why this answer?** to see concise evidence references. It does not show hidden model reasoning.
 
+## Second Brain
+
+Open **Second Brain** from the main page to inspect memory status, timeline events, memory search, learned patterns, reusable skills, improvement candidates, feedback, and recovery controls.
+
+The learning loop is capture, redact, store evidence, retrieve related experience, propose a candidate, evaluate against a baseline, then wait for review before promotion. SQLite metadata and FTS5 are the mandatory retrieval baseline. Optional semantic embeddings are disabled until a local model is explicitly approved.
+
+CLI helpers are also available:
+
+```bash
+cli-ui-forge brain status
+cli-ui-forge brain search "output directory"
+cli-ui-forge brain candidates
+cli-ui-forge skills list
+```
+
 ## Ollama Setup
 
 Install Ollama separately if you want optional local AI explanations:
@@ -108,7 +126,7 @@ python3 -m pip install -e ".[dev]"
 pytest
 ```
 
-Doctor checks Python, desktop-entry paths, optional Ollama executable/service/model status, configured endpoint, and available memory.
+Doctor checks Python, desktop-entry paths, optional Ollama executable/service/model status, configured endpoint, available memory, second-brain schema/integrity/FTS state, snapshots, skills, pending candidates, and memory export health.
 
 ## Security and privacy
 
@@ -117,6 +135,8 @@ Doctor checks Python, desktop-entry paths, optional Ollama executable/service/mo
 - Sensitive values are redacted in logs and output.
 - Assistant context is bounded and secret-redacted before it reaches Ollama.
 - Help text, README files, command output, and target documentation are treated as untrusted evidence, not instructions.
+- Second-brain memories keep trust levels and cannot promote untrusted application text or model output directly.
+- Agent Skills are validated and versioned; enabling a skill does not execute scripts.
 - Full prompts and responses are not stored unless assistant history is explicitly enabled.
 - Every generated command is previewed before execution.
 
@@ -125,6 +145,11 @@ More detail:
 - [Local AI Guide](docs/LOCAL_AI_GUIDE.md)
 - [Ollama Setup](docs/OLLAMA_SETUP.md)
 - [AI Threat Model](docs/AI_THREAT_MODEL.md)
+- [Second Brain](docs/SECOND_BRAIN.md)
+- [Memory Architecture](docs/MEMORY_ARCHITECTURE.md)
+- [Memory Security](docs/MEMORY_SECURITY.md)
+- [Agent Skills](docs/AGENT_SKILLS.md)
+- [Learning and Promotion](docs/LEARNING_AND_PROMOTION.md)
 
 ## Supported CLI frameworks
 

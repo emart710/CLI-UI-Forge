@@ -57,6 +57,7 @@ copy_tree() {
 remove_stale_install_artifacts
 copy_tree "cli_ui_forge"
 copy_tree "docs"
+copy_tree "skills"
 
 for file in README.md LICENSE THIRD_PARTY_NOTICES.md SECURITY.md CONTRIBUTING.md CHANGELOG.md pyproject.toml; do
   copy_file 0644 "$file"

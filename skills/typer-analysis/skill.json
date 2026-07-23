@@ -1,0 +1,23 @@
+{
+  "skill_id": "typer-analysis",
+  "name": "typer-analysis",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-feature",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["framework_detection", "schema_analysis"],
+  "permissions": [],
+  "supported_frameworks": ["typer"],
+  "input_schema": {"type": "help_text"},
+  "output_schema": {"type": "field_schema"},
+  "test_suite": ["tests/test_core.py"],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}

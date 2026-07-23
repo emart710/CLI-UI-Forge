@@ -37,6 +37,7 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((install_dir / "cli_ui_forge" / "server.py").is_file())
             self.assertTrue((install_dir / "cli_ui_forge" / "ai" / "provider.py").is_file())
             self.assertTrue((install_dir / "docs" / "LOCAL_AI_GUIDE.md").is_file())
+            self.assertTrue((install_dir / "skills" / "argparse-analysis" / "SKILL.md").is_file())
             self.assertTrue((xdg_data / "applications" / "cli-ui-forge.desktop").is_file())
             self.assertTrue((desktop / "CLI-UI-Forge.desktop").is_file())
 
@@ -123,6 +124,7 @@ def _copy_source_fixture(target: Path) -> None:
         shutil.copy2(ROOT / rel, target / rel)
     shutil.copytree(ROOT / "cli_ui_forge", target / "cli_ui_forge")
     shutil.copytree(ROOT / "docs", target / "docs")
+    shutil.copytree(ROOT / "skills", target / "skills")
 
 
 def _add_excluded_source_files(source: Path) -> None:
@@ -140,7 +142,7 @@ def _add_excluded_source_files(source: Path) -> None:
         "generated",
         "cli_ui_forge/__pycache__",
     ):
-        (source / directory).mkdir(parents=True)
+        (source / directory).mkdir(parents=True, exist_ok=True)
     for rel in (
         ".coverage",
         "coverage.xml",

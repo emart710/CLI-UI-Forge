@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+- Added project-native Second Brain storage with event, episodic, semantic, feedback, evaluation, retrieval-log, tombstone, snapshot, and skill-version tables.
+- Added SQLite migration tests that preserve v0.2.0 data and use FTS5/metadata retrieval as the mandatory local baseline.
+- Added deterministic reflection, candidate lesson storage, local evaluation records, promotion gates, rollback snapshots, export/import, and FTS rebuild controls.
+- Added 18 built-in Agent Skills with `SKILL.md` and `skill.json` manifests, validation, enable/disable state, recommendations, and script-execution protections.
+- Added Second Brain UI pages, local API endpoints, CLI `brain` and `skills` commands, Local Guide memory retrieval, and expanded doctor reporting.
+- Added research provenance and dependency decisions for memory frameworks, skill ecosystems, vector search, embeddings, evaluation, and observability references.
+
 ## 0.2.0
 - Added the Local Guide assistant panel with CLI UI Forge, analyzed-app, form, error, and documentation modes.
 - Added local Ollama detection, model listing, loopback URL enforcement, response validation, timeout/error handling, and deterministic fallback explanations.

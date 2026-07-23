@@ -1,0 +1,23 @@
+{
+  "skill_id": "command-array-builder",
+  "name": "command-array-builder",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-feature",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["command_array", "approval_gate"],
+  "permissions": [],
+  "supported_frameworks": ["argparse", "click", "typer", "generic"],
+  "input_schema": {"type": "form_values"},
+  "output_schema": {"type": "argv"},
+  "test_suite": ["tests/test_local_guide.py"],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}

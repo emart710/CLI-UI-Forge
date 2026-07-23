@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+import email.message
 import importlib.util
 import json
 import subprocess
@@ -140,7 +141,9 @@ class LocalGuideTests(unittest.TestCase):
     def test_redirects_are_rejected(self) -> None:
         def redirect(_client: OllamaClient, target: Any, timeout: float = 0) -> FakeHTTPResponse:
             request = urllib.request.Request(str(getattr(target, "full_url", target)))
-            raise urllib.error.HTTPError(request.full_url, 302, "Found", {"Location": "http://evil.example"}, None)
+            headers = email.message.Message()
+            headers.add_header("Location", "http://evil.example")
+            raise urllib.error.HTTPError(request.full_url, 302, "Found", headers, None)
 
         with patch("cli_ui_forge.ai.ollama_client.OllamaClient._open", redirect):
             status = ollama_status(AISettings())

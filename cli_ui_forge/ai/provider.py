@@ -8,7 +8,7 @@ from cli_ui_forge.storage import Storage
 
 from .context_builder import build_context
 from .fallback_guide import build_fallback_response, is_simple_question
-from .models import AISettings, GuideRequest, GuideResponse
+from .models import AISettings, ContextSection, EvidenceReference, GuideRequest, GuideResponse
 from .ollama_client import OllamaClient, OllamaError, ollama_status
 from .prompts import build_prompt
 from .response_validator import ResponseValidationError, validate_guide_response
@@ -60,6 +60,7 @@ class LocalGuideService:
         event = self.cancellation.start(request_id)
         try:
             context = build_context(request, settings, analysis, self.repo_root)
+            self._add_memory_context(context, request)
             if event.is_set():
                 return build_fallback_response(request, context, analysis, "The local AI request was cancelled.")
             if settings.prefer_deterministic_simple and is_simple_question(request.question):
@@ -148,3 +149,35 @@ class LocalGuideService:
                     "confidence": response.confidence,
                 },
             )
+
+    def _add_memory_context(self, context, request: GuideRequest) -> None:
+        if not self.storage:
+            return
+        try:
+            results = self.storage.brain().search(
+                request.question,
+                {"project_id": request.project_id},
+                limit=5,
+            )
+        except Exception:
+            return
+        if not results:
+            return
+        lines = []
+        for result in results:
+            lines.append(
+                f"- {result.item_type} {result.item_id}: {result.title}; trust={result.trust_level}; excerpt={result.snippet[:240]}"
+            )
+        context.add_section(
+            ContextSection(
+                title="Second Brain memory retrieval",
+                source_type="second_brain_memory",
+                content="\n".join(lines),
+                evidence=EvidenceReference(
+                    source_type="second_brain_memory",
+                    label="Retrieved previous CLI UI Forge experience",
+                    detail="Prior project memory retrieved by keyword/metadata search; provenance remains separate from current app evidence.",
+                ),
+                untrusted=False,
+            )
+        )

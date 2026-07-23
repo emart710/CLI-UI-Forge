@@ -1,0 +1,23 @@
+{
+  "skill_id": "generic-help-parser",
+  "name": "generic-help-parser",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-feature",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["help_parser", "schema_analysis"],
+  "permissions": [],
+  "supported_frameworks": ["unknown", "generic"],
+  "input_schema": {"type": "help_text"},
+  "output_schema": {"type": "field_schema"},
+  "test_suite": ["tests/test_core.py"],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}
