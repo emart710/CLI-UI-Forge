@@ -2,9 +2,17 @@ name: CI
 
 on:
   pull_request:
+    branches:
+      - main
+
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches:
+      - main
+      - "release/**"
+    tags:
+      - "v*"
+
+  workflow_dispatch:
 
 permissions:
   contents: read
