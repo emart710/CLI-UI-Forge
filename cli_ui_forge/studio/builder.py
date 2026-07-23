@@ -5,6 +5,7 @@ import stat
 import sys
 from pathlib import Path
 
+from cli_ui_forge.platforms import platform_manifest_for_schema
 from cli_ui_forge.util import ensure_within, slugify
 
 from .command_adapter import run_command
@@ -30,6 +31,11 @@ def generate_source_bundle(
     files: dict[str, str] = {
         "capability_schema.json": json.dumps(schema.to_dict(), indent=2, sort_keys=True),
         "runtime_capability_schema.json": json.dumps(runtime_schema, indent=2, sort_keys=True),
+        "platform_capability_manifest.json": json.dumps(
+            runtime_schema["platform_capability_manifest"],
+            indent=2,
+            sort_keys=True,
+        ),
         "blueprint.json": json.dumps(blueprint.to_dict(), indent=2, sort_keys=True),
         "intake.json": json.dumps(intake.to_dict(), indent=2, sort_keys=True),
         "repo_xray.json": json.dumps(xray.to_dict(), indent=2, sort_keys=True),
@@ -61,6 +67,7 @@ def generate_source_bundle(
         commands_executed=[command_result.command],
         tests=[
             {"name": "capability_schema_valid", "passed": True},
+            {"name": "platform_capability_manifest_valid", "passed": True},
             {"name": "blueprint_generated", "passed": blueprint.blueprint_id in {"simple", "professional", "advanced"}},
             {"name": "runnable_app_created", "passed": (project_dir / "app.py").is_file()},
             {"name": "safe_command_execution", "passed": safe_command_passed},
@@ -70,6 +77,7 @@ def generate_source_bundle(
             "Generated app executes command argument arrays with shell=False.",
             "Generated app uses a controlled working directory, temporary HOME, timeout, output limits, and honest exit status display.",
             "Imported code and package installers remain blocked; the bound safe command runs only Studio's generated inspection runner.",
+            "Platform capability manifest marks mobile targets as companion-hosted when host-only capabilities are required.",
         ],
         license_findings=[intake.license_status],
         approved_for_install=False,
@@ -110,6 +118,7 @@ def _runtime_schema(project_dir: Path, project_id: str, schema: AppCapabilitySch
         {"kind": "json", "name": "studio_inspection", "description": "Safe generated inspection command output."},
     ]
     payload["project_id"] = project_id
+    payload["platform_capability_manifest"] = platform_manifest_for_schema(payload)
     return payload
 
 

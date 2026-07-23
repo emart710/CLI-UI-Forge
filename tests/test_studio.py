@@ -195,10 +195,14 @@ class StudioTests(unittest.TestCase):
             schema = cast(dict[str, Any], project["capability_schema"])
             validate_capability_schema_payload(schema)
             commands = cast(list[dict[str, Any]], schema["commands"])
+            platform_manifest = cast(dict[str, Any], schema["platform_capability_manifest"])
             self.assertEqual(intake["source_type"], "local_folder")
             self.assertEqual(languages["python"], 2)
             self.assertIn("argparse", xray["frameworks"])
             self.assertTrue(commands)
+            self.assertEqual(platform_manifest["schema_version"], "1.0")
+            self.assertEqual(platform_manifest["targets"]["macos"], "full-local")
+            self.assertEqual(platform_manifest["targets"]["ios"], "companion-hosted")
             command = commands[0]
             self.assertTrue(any(arg["name"] == "input" for arg in command["arguments"]))
             self.assertEqual(len(cast(list[dict[str, Any]], project["blueprints"])), 3)
@@ -209,6 +213,7 @@ class StudioTests(unittest.TestCase):
                 "studio_runner.py",
                 "capability_schema.json",
                 "runtime_capability_schema.json",
+                "platform_capability_manifest.json",
                 "repo_xray.json",
                 "blueprint.json",
                 "build_report.json",
@@ -224,6 +229,9 @@ class StudioTests(unittest.TestCase):
             self.assertIn(str(project["project_id"]), build_report["command_results"][0]["stdout"])
 
             runtime_schema = json.loads((generated_dir / "runtime_capability_schema.json").read_text("utf-8"))
+            runtime_manifest = json.loads((generated_dir / "platform_capability_manifest.json").read_text("utf-8"))
+            self.assertEqual(runtime_schema["platform_capability_manifest"], runtime_manifest)
+            self.assertEqual(runtime_manifest["targets"]["android_local_lite"], "unsupported")
             runtime_result = run_command(
                 runtime_schema,
                 "studio-inspect",

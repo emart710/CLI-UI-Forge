@@ -13,6 +13,7 @@ from .brain.promotion import PromotionService
 from .brain.reflection import ReflectionService
 from .brain.skills import SkillRegistry, default_skills_root, validate_skill
 from .discovery import DiscoveryService
+from .platforms import current_platform_report
 from .server import REPO_ROOT, _data_dir, main as server_main
 from .storage import Storage
 from .studio import RepoToAppStudio
@@ -344,6 +345,7 @@ def _doctor_command(storage: Storage, brain, registry: SkillRegistry, studio: Re
         "platform": platform.platform(),
         "data_dir": str(_data_dir()),
         "database": str(storage.path),
+        "platform_capabilities": current_platform_report(_data_dir()),
         "brain_schema_version": brain_status.schema_version,
         "brain_database_integrity": brain_status.database_integrity,
         "brain_fts5_available": brain_status.fts5_available,
