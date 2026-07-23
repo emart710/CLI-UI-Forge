@@ -231,7 +231,10 @@ class DiscoveryTests(unittest.TestCase):
             except OSError:
                 pass
             summary = LocalRepositoryScanner(options=ScanOptions(max_depth=2)).scan([str(root)])
-            self.assertTrue(any("pointer" in item["primary_path"] for item in summary.repositories))
+            pointer_repo = next((item for item in summary.repositories if "pointer" in item["primary_path"]), None)
+            self.assertIsNotNone(pointer_repo)
+            assert pointer_repo is not None
+            self.assertTrue(any("git target" in warning for warning in pointer_repo["metadata"].get("warnings", [])))
             self.assertTrue(any("loop" in item for item in summary.excluded_folders) or not loop.exists())
 
             scanner = LocalRepositoryScanner()

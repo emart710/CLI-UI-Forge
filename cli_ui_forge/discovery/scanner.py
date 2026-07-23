@@ -414,8 +414,20 @@ def _git_file_warning(path: Path) -> str:
         return "Unreadable .git file; repository was treated as local metadata only."
     if "\x00" in text or "\n" in text.strip().replace("\n", "", 1):
         return "Unexpected .git file content; repository code and git metadata were not executed."
-    if not text.strip().startswith("gitdir:"):
+    stripped = text.strip()
+    if not stripped.startswith("gitdir:"):
         return "Unexpected .git file content; repository code and git metadata were not executed."
+    git_dir = stripped[len("gitdir:") :].strip()
+    if not git_dir:
+        return "Unexpected .git file content; repository code and git metadata were not executed."
+    git_dir_path = Path(git_dir)
+    if not git_dir_path.is_absolute():
+        git_dir_path = path / git_dir_path
+    try:
+        if not git_dir_path.is_dir():
+            return "Missing .git target; repository was treated as local metadata only."
+    except OSError:
+        return "Unreadable .git target; repository was treated as local metadata only."
     return ""
 
 
