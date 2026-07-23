@@ -7,6 +7,7 @@
 - Added 18 built-in Agent Skills with `SKILL.md` and `skill.json` manifests, validation, enable/disable state, recommendations, and script-execution protections.
 - Added Second Brain UI pages, local API endpoints, CLI `brain` and `skills` commands, Local Guide memory retrieval, and expanded doctor reporting.
 - Added research provenance and dependency decisions for memory frameworks, skill ecosystems, vector search, embeddings, evaluation, and observability references.
+- Added the first Repo-to-App Studio slice with safe import parsing, deterministic Repo X-Ray reports, App Capability Schema generation, three UI blueprints, runnable generated source exports with safe command execution proof, App Library storage, audit events, API endpoints, and CLI `import`/`apps` commands.
 
 ## 0.2.0
 - Added the Local Guide assistant panel with CLI UI Forge, analyzed-app, form, error, and documentation modes.

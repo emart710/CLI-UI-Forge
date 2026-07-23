@@ -106,10 +106,12 @@ try:
 
     storage = Storage(db_path)
     brain = storage.brain()
+    studio = storage.studio()
     registry = SkillRegistry(Path.cwd() / "skills", brain)
     skills = registry.register_builtins()
     invalid_skills = registry.invalid_skills()
     brain_status = brain.status()
+    studio_status = studio.status()
     embedding_status = OptionalEmbeddingBackend(enabled=False).status()
     try:
         json.dumps(brain.export_project("cli-ui-forge"))
@@ -139,6 +141,9 @@ try:
     print(f"Pending candidates: {pending_candidates}")
     print(f"Last successful evaluation: {brain_status.last_successful_evaluation or 'none'}")
     print(f"Memory export health: {export_health}")
+    print(f"Studio schema version: {studio_status['schema_version']}")
+    print(f"Studio projects: {studio_status['projects']}")
+    print(f"Studio provenance records: {studio_status['provenance_records']}")
 except Exception as exc:
     print(f"Second Brain checks: unavailable ({exc})")
 PY

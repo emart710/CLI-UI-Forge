@@ -12,6 +12,8 @@ CLI UI Forge is a local-first toolkit for turning CLI tools into reviewable desk
 - Uses local evidence first: generated schema fields, captured help output, README/docs excerpts, form values, command previews, and execution results when allowed.
 - Maintains a **Second Brain** of redacted evidence, completed episodes, feedback, candidate lessons, evaluation results, and versioned Agent Skills.
 - Retrieves previous project experience for the Local Guide and future generation decisions while keeping provenance visible.
+- Adds a **Repo-to-App Studio** import path that safely parses Git URLs, local folders, scripts, executables, installed command names, archives, API inputs, and package-manager install commands before any execution.
+- Runs deterministic Repo X-Ray analysis, builds an App Capability Schema, proposes three UI blueprints, exports a reviewable runnable local app source bundle with a safe generated inspection command, and stores the project in the local App Library.
 - Generates a local web app with a previewed command flow and explicit approval gates.
 - Creates a desktop launcher and install/uninstall helpers for normal Linux desktop use.
 
@@ -24,6 +26,7 @@ CLI UI Forge is a local-first toolkit for turning CLI tools into reviewable desk
 - It does not silently install Ollama or download models.
 - It does not claim the Local Guide understands every CLI perfectly; the guide is grounded in detected local evidence.
 - It does not train model weights, silently edit CLI UI Forge, auto-promote model output, or auto-install skills.
+- It does not clone repositories, run package installers, probe imported `--help`, execute imported code, or install Repo-to-App Studio projects without a future explicit approval gate.
 
 ## Installation
 
@@ -85,6 +88,19 @@ cli-ui-forge brain search "output directory"
 cli-ui-forge brain candidates
 cli-ui-forge skills list
 ```
+
+## Repo-to-App Studio
+
+Open **Import App** from the main page to start the new Repo-to-App Studio flow. The first vertical slice supports:
+
+```bash
+cli-ui-forge import ~/Projects/my-cli
+cli-ui-forge import pipx install yt-dlp
+cli-ui-forge apps list
+cli-ui-forge apps show studio_project_id
+```
+
+Imported sources are stored in **App Library** with intake snapshots, X-Ray reports, capability schemas, blueprint proposals, generated source exports, build proof, and audit events. The generated app runs locally, binds a safe generated inspection command, captures stdout/stderr/exit status, and stores build proof. Imported-code execution, package installation, desktop packaging, and network access remain explicit future approval gates.
 
 ## Ollama Setup
 
@@ -150,6 +166,11 @@ More detail:
 - [Memory Security](docs/MEMORY_SECURITY.md)
 - [Agent Skills](docs/AGENT_SKILLS.md)
 - [Learning and Promotion](docs/LEARNING_AND_PROMOTION.md)
+- [Repo-to-App Import Pipeline](docs/IMPORT_PIPELINE.md)
+- [Repo X-Ray](docs/REPO_XRAY.md)
+- [App Capability Schema](docs/CAPABILITY_SCHEMA.md)
+- [UI Blueprints](docs/BLUEPRINTS.md)
+- [App Library](docs/APP_LIBRARY.md)
 
 ## Supported CLI frameworks
 
