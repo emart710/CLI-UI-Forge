@@ -46,6 +46,9 @@ class AlphaReleaseTests(unittest.TestCase):
             self.assertEqual(payload["brain_database_integrity"], "ok")
             self.assertGreaterEqual(payload["skills"], 18)
             self.assertEqual(payload["studio_schema_version"], 1)
+            self.assertEqual(payload["platform_capabilities"]["loopback_default"], True)
+            self.assertEqual(payload["platform_capabilities"]["lan_binding_default"], False)
+            self.assertIn("process_creation", payload["platform_capabilities"]["capabilities"])
 
     def test_demo_cli_studio_workflow_exports_runnable_source(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -58,6 +61,7 @@ class AlphaReleaseTests(unittest.TestCase):
             schema = validate_capability_schema_payload(cast(dict[str, Any], project["capability_schema"]))
             generated_dir = Path(str(project["generated_source_dir"]))
             runtime_schema = json.loads((generated_dir / "runtime_capability_schema.json").read_text("utf-8"))
+            platform_manifest = json.loads((generated_dir / "platform_capability_manifest.json").read_text("utf-8"))
             result = run_command(
                 runtime_schema,
                 "studio-inspect",
@@ -70,6 +74,8 @@ class AlphaReleaseTests(unittest.TestCase):
 
             self.assertEqual(project["status"], "runnable_exported")
             self.assertEqual(schema.schema_version, "1.0")
+            self.assertEqual(platform_manifest["schema_version"], "1.0")
+            self.assertEqual(platform_manifest["targets"]["ios"], "companion-hosted")
             self.assertEqual(len(cast(list[dict[str, Any]], project["blueprints"])), 3)
             self.assertEqual(result.exit_code, 0)
             self.assertIn(str(project["project_id"]), result.stdout)

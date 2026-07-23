@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from cli_ui_forge.platforms import platform_manifest_for_schema, validate_platform_capability_manifest
+
 from .models import AppCapabilitySchema, CapabilityArgument, CapabilityCommand
 
 CAPABILITY_SCHEMA_VERSION = "1.0"
@@ -32,6 +34,12 @@ def validate_capability_schema_payload(payload: dict[str, Any]) -> AppCapability
             raise ValueError(f"Duplicate command id: {command.id}")
         seen.add(command.id)
         commands.append(command)
+    raw_manifest = payload.get("platform_capability_manifest")
+    platform_manifest = (
+        validate_platform_capability_manifest(raw_manifest)
+        if isinstance(raw_manifest, dict) and raw_manifest
+        else platform_manifest_for_schema(payload)
+    )
     return AppCapabilitySchema(
         schema_version=version,
         project_id=project_id,
@@ -45,6 +53,7 @@ def validate_capability_schema_payload(payload: dict[str, Any]) -> AppCapability
         progress_patterns=_str_list(payload, "progress_patterns"),
         error_patterns=_str_list(payload, "error_patterns"),
         risks=_str_list(payload, "risks"),
+        platform_capability_manifest=platform_manifest,
     )
 
 
