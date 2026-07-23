@@ -1,0 +1,135 @@
+{
+  "generated_for": "CLI UI Forge v0.3.0 second brain and agent skills",
+  "date": "2026-07-22",
+  "method": "GitHub API metadata and repository README/license inspection through gh",
+  "repositories": [
+    {
+      "name": "agentskills/agentskills",
+      "url": "https://github.com/agentskills/agentskills",
+      "commit": "38a2ff82958afee88dadf4831509e6f7e9d8ef4e",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["Agent Skill folder shape", "SKILL.md frontmatter", "portable skill metadata"],
+      "copied_source": false
+    },
+    {
+      "name": "openai/skills",
+      "url": "https://github.com/openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "license": "not declared in GitHub metadata",
+      "concepts_adapted": ["skill catalog organization", "skill-only packaging guidance"],
+      "copied_source": false
+    },
+    {
+      "name": "anthropics/skills",
+      "url": "https://github.com/anthropics/skills",
+      "commit": "fa0fa64bdc967915dc8399e803be67759e1e62b8",
+      "license": "mixed; README states many skills are Apache-2.0 while document skills are source-available",
+      "concepts_adapted": ["self-contained skill folders", "test thoroughly before relying on skills"],
+      "copied_source": false
+    },
+    {
+      "name": "qdrant/skills",
+      "url": "https://github.com/qdrant/skills",
+      "commit": "e24485f0e76d3d4504bf5045ead9a42b56561521",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["domain-specific skill capabilities", "metadata for vector-search expertise"],
+      "copied_source": false
+    },
+    {
+      "name": "mem0ai/mem0",
+      "url": "https://github.com/mem0ai/mem0",
+      "commit": "dd5f7e39a86170dd35c6860c854a2b0ef0293b08",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["separate memory layer concepts", "retrieval as context rather than truth"],
+      "copied_source": false
+    },
+    {
+      "name": "letta-ai/letta",
+      "url": "https://github.com/letta-ai/letta",
+      "commit": "b76da9092518cbaa2d09042e52fdcbde69243e18",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["stateful agent memory terminology", "human-visible memory state"],
+      "copied_source": false
+    },
+    {
+      "name": "langchain-ai/langmem",
+      "url": "https://github.com/langchain-ai/langmem",
+      "commit": "a2d580946465137c89162e67dc0b18108bd4850c",
+      "license": "MIT",
+      "concepts_adapted": ["memory extraction workflow", "semantic memory examples"],
+      "copied_source": false
+    },
+    {
+      "name": "langchain-ai/memory-agent",
+      "url": "https://github.com/langchain-ai/memory-agent",
+      "commit": "0702484553803a68bb993788205c2a20db55cb3b",
+      "license": "MIT",
+      "concepts_adapted": ["agent memory as inspected state", "memory update review patterns"],
+      "copied_source": false
+    },
+    {
+      "name": "asg017/sqlite-vec",
+      "url": "https://github.com/asg017/sqlite-vec",
+      "commit": "04d28bd21773981e2d266bbf6aa4efbd011eb4f6",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["optional SQLite vector extension adapter boundary"],
+      "copied_source": false
+    },
+    {
+      "name": "qdrant/fastembed",
+      "url": "https://github.com/qdrant/fastembed",
+      "commit": "8108e4467cd8409db4f2bc3ec209e33f37e09358",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["local CPU embedding backend as optional dependency"],
+      "copied_source": false
+    },
+    {
+      "name": "huggingface/sentence-transformers",
+      "url": "https://github.com/huggingface/sentence-transformers",
+      "commit": "d6318827525378184284d065592086696e60c68b",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["embedding model fingerprint and offline model concerns"],
+      "copied_source": false
+    },
+    {
+      "name": "promptfoo/promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "commit": "2812d7622b2e14f59753ac04e28b1ca63257263b",
+      "license": "MIT",
+      "concepts_adapted": ["local eval cases", "security/red-team style checks"],
+      "copied_source": false
+    },
+    {
+      "name": "confident-ai/deepeval",
+      "url": "https://github.com/confident-ai/deepeval",
+      "commit": "5b6b84550eb4ec15a6e3467fcbe27479687b75d5",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["metric-oriented evaluation reports"],
+      "copied_source": false
+    },
+    {
+      "name": "open-telemetry/opentelemetry-python",
+      "url": "https://github.com/open-telemetry/opentelemetry-python",
+      "commit": "1a71171af64a78cc70e61dbe48630644f4b265a8",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["vendor-neutral trace vocabulary"],
+      "copied_source": false
+    },
+    {
+      "name": "Arize-ai/openinference",
+      "url": "https://github.com/Arize-ai/openinference",
+      "commit": "e1b67487fcbe918a9d6caae800a6d3655493eccc",
+      "license": "Apache-2.0",
+      "concepts_adapted": ["AI observability span categories"],
+      "copied_source": false
+    },
+    {
+      "name": "Arize-ai/phoenix",
+      "url": "https://github.com/Arize-ai/phoenix",
+      "commit": "c6f72d07a3540891e660b9950368de5003338469",
+      "license": "Elastic-2.0",
+      "concepts_adapted": ["observability UI inspiration only"],
+      "copied_source": false
+    }
+  ]
+}

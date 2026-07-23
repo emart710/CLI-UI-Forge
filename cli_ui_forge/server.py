@@ -18,6 +18,12 @@ from .ai.models import AISettings, GuideRequest
 from .ai.ollama_client import RECOMMENDED_MODELS, ensure_allowed_base_url, is_loopback_url, ollama_status
 from .ai.provider import CancellationRegistry, LocalGuideService
 from .analyzer import analyze
+from .brain.episodes import episode_from_analysis
+from .brain.evaluation import EvaluationService
+from .brain.feedback import record_feedback
+from .brain.promotion import PromotionService
+from .brain.retrieval import HybridRetriever, RetrievalRequest
+from .brain.skills import SkillRegistry
 from .generator import generate_app
 from .models import Analysis
 from .storage import Storage
@@ -47,6 +53,14 @@ def get_storage() -> Storage:
     return _STORAGE
 
 
+def get_brain():
+    return get_storage().brain()
+
+
+def get_skill_registry() -> SkillRegistry:
+    return SkillRegistry(REPO_ROOT / "skills", get_brain())
+
+
 def load_ai_settings() -> AISettings:
     return AISettings.from_dict(get_storage().load_settings())
 
@@ -64,7 +78,7 @@ def page(body: str, title: str = "CLI UI Forge", guide_context: dict[str, Any] |
     return f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>{esc(title)}</title><style>
 :root{{--bg:#090b0f;--card:#11151d;--card2:#171d25;--line:#2b3543;--text:#eef3f8;--muted:#a8b3c0;--accent:#57c7a3;--accent2:#7aa2ff;--warn:#f6c85f;--bad:#ef9a9a}}
-*{{box-sizing:border-box}}body{{margin:0;background:linear-gradient(135deg,#090b0f,#141820 58%,#101818);color:var(--text);font:16px system-ui,sans-serif}}main{{max-width:1100px;margin:34px auto;padding:18px}}.card{{background:rgba(17,21,29,.95);border:1px solid var(--line);border-radius:8px;padding:25px;box-shadow:0 24px 90px #0009}}h1{{font-size:2rem;margin-top:0}}h2{{margin-top:28px}}input[type=text],input[type=number],select{{width:100%;padding:13px;border:1px solid #40516d;border-radius:8px;background:#090d14;color:var(--text);font-size:1rem}}button,.button{{display:inline-block;padding:12px 18px;border:0;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));font-weight:800;color:#06101a;cursor:pointer;margin-top:16px;text-decoration:none}}button.secondary,.button.secondary{{background:#242d39;color:var(--text);border:1px solid var(--line)}}code,pre{{background:#06080d;border:1px solid #253040;border-radius:8px}}code{{padding:2px 6px}}pre{{padding:14px;white-space:pre-wrap;overflow:auto;max-height:360px}}.muted{{color:var(--muted)}}.warn{{color:var(--warn)}}.bad{{color:var(--bad)}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}}.mini{{padding:14px;background:var(--card2);border:1px solid var(--line);border-radius:8px}}.row{{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}}.row input{{width:auto}}table{{border-collapse:collapse;width:100%}}th,td{{padding:9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}a{{color:#9dc0ff}}</style></head><body><main><div class='card'>{body}</div></main>{assistant_markup(context)}</body></html>""".encode(
+*{{box-sizing:border-box}}body{{margin:0;background:linear-gradient(135deg,#090b0f,#141820 58%,#101818);color:var(--text);font:16px system-ui,sans-serif}}main{{max-width:1100px;margin:34px auto;padding:18px}}.card{{background:rgba(17,21,29,.95);border:1px solid var(--line);border-radius:8px;padding:25px;box-shadow:0 24px 90px #0009}}h1{{font-size:2rem;margin-top:0}}h2{{margin-top:28px}}input[type=text],input[type=number],select,textarea{{width:100%;padding:13px;border:1px solid #40516d;border-radius:8px;background:#090d14;color:var(--text);font-size:1rem}}textarea{{font-family:inherit;resize:vertical;min-height:96px}}button,.button{{display:inline-block;padding:12px 18px;border:0;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));font-weight:800;color:#06101a;cursor:pointer;margin-top:16px;text-decoration:none}}button.secondary,.button.secondary{{background:#242d39;color:var(--text);border:1px solid var(--line)}}code,pre{{background:#06080d;border:1px solid #253040;border-radius:8px}}code{{padding:2px 6px}}pre{{padding:14px;white-space:pre-wrap;overflow:auto;max-height:360px}}.muted{{color:var(--muted)}}.warn{{color:var(--warn)}}.bad{{color:var(--bad)}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}}.mini{{padding:14px;background:var(--card2);border:1px solid var(--line);border-radius:8px}}.row{{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}}.row input{{width:auto}}table{{border-collapse:collapse;width:100%}}th,td{{padding:9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}a{{color:#9dc0ff}}</style></head><body><main><div class='card'>{body}</div></main>{assistant_markup(context)}</body></html>""".encode(
         "utf-8"
     )
 
@@ -313,13 +327,199 @@ def render_home(message: str = "") -> bytes:
     body = f"""<h1>CLI UI Forge</h1>
 <p>Enter an installed command, executable path, Python CLI file, or local project folder. The forge reads help metadata, builds a reviewable form, and creates a separate clickable desktop app only after approval.</p>{msg}
 <div class='grid'><div class='mini'><strong>Local only</strong><p class='muted'>Binds to 127.0.0.1 and uses no cloud service.</p></div><div class='mini'><strong>Local Guide</strong><p class='muted'>Ollama status: {esc(ai_status)}. Default model: {esc(DEFAULT_MODEL)}.</p></div><div class='mini'><strong>Approval gates</strong><p class='muted'>Analyze → review → approve generation → preview every run.</p></div></div>
-<p><a class='button secondary' href='/settings'>Local AI settings</a></p>
+<p><a class='button secondary' href='/settings'>Local AI settings</a> <a class='button secondary' href='/brain'>Second Brain</a></p>
 <form method='post' action='/analyze'><input type='hidden' name='csrf' value='{esc(CSRF)}'>
 <label for='target'><h2>What app needs a UI?</h2></label><input autofocus id='target' name='target' type='text' placeholder='Examples: nmap, ~/my-tool/cli.py, ~/Projects/my-cli' required>
 <div class='row'><input id='ai' type='checkbox' name='use_ai' value='yes'{" checked" if settings.enable_local_ai and status.service_reachable else ""}><label for='ai'>Use local Ollama to improve detected fields</label></div>
 <label for='model'>Ollama model</label><input id='model' name='model' type='text' value='{esc(settings.selected_model or DEFAULT_MODEL)}'>
 <button>Analyze app</button></form>"""
     return page(body, guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_overview() -> bytes:
+    brain = get_brain()
+    registry = get_skill_registry()
+    registry.register_builtins()
+    status = brain.status()
+    body = f"""<h1>Second Brain</h1>
+<p class='muted'>Evidence-backed memory, retrieval, reusable skills, and evaluation-gated learning. The brain records evidence and proposes improvements; it does not modify source, execute skill scripts, train model weights, or promote model output by itself.</p>
+<p><a class='button secondary' href='/'>Forge</a> <a class='button secondary' href='/brain/search'>Memory search</a> <a class='button secondary' href='/brain/timeline'>Timeline</a> <a class='button secondary' href='/brain/patterns'>Learned patterns</a> <a class='button secondary' href='/brain/skills'>Skills</a> <a class='button secondary' href='/brain/candidates'>Improvement candidates</a> <a class='button secondary' href='/brain/feedback'>Feedback</a> <a class='button secondary' href='/brain/controls'>Memory controls</a></p>
+<div class='grid'>
+<div class='mini'><strong>Events</strong><p>{status.events}</p></div>
+<div class='mini'><strong>Episodes</strong><p>{status.episodes}</p></div>
+<div class='mini'><strong>Confirmed successes</strong><p>{status.confirmed_successes}</p></div>
+<div class='mini'><strong>Failures</strong><p>{status.failures}</p></div>
+<div class='mini'><strong>Active memories</strong><p>{status.active_semantic_memories}</p></div>
+<div class='mini'><strong>Candidate lessons</strong><p>{status.candidate_lessons}</p></div>
+<div class='mini'><strong>Active skills</strong><p>{status.active_skills}</p></div>
+<div class='mini'><strong>Quarantined</strong><p>{status.quarantined_items}</p></div>
+<div class='mini'><strong>Evaluation</strong><p>{esc(status.last_successful_evaluation or "none yet")}</p></div>
+<div class='mini'><strong>Storage</strong><p>{status.memory_size_bytes} bytes</p></div>
+<div class='mini'><strong>FTS5</strong><p>{"available" if status.fts5_available else "unavailable"}</p></div>
+<div class='mini'><strong>Embedding status</strong><p>{esc(status.embedding_backend)}</p></div>
+<div class='mini'><strong>Last snapshot</strong><p>{esc(status.last_snapshot or "none")}</p></div>
+<div class='mini'><strong>Integrity</strong><p>{esc(status.database_integrity)}</p></div>
+</div>"""
+    return page(body, title="Second Brain", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_search() -> bytes:
+    body = f"""<h1>Memory search</h1>
+<p><a class='button secondary' href='/brain'>Overview</a></p>
+<form method='post' action='/brain/search'><input type='hidden' name='csrf' value='{esc(CSRF)}'>
+<label for='query'>Keyword query</label><input id='query' name='query' type='text' required>
+<label for='project_id'>Project filter</label><input id='project_id' name='project_id' type='text' value='cli-ui-forge'>
+<label for='trust_level'>Trust level</label><select id='trust_level' name='trust_level'><option value=''>Any</option><option>system_verified</option><option>test_verified</option><option>user_confirmed</option><option>deterministically_observed</option><option>model_inferred</option><option>third_party_research</option><option>untrusted_application_content</option><option>quarantined</option><option>rejected</option></select>
+<button>Search</button></form>"""
+    return page(body, title="Memory search", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_search_results(form: dict[str, list[str]]) -> bytes:
+    query = form.get("query", [""])[0][:1000]
+    project_id = form.get("project_id", [""])[0][:160]
+    trust_level = form.get("trust_level", [""])[0][:80]
+    results = HybridRetriever(get_brain()).search(
+        RetrievalRequest(query=query, project_id=project_id, trust_level=trust_level, limit=25)
+    )
+    rows = "".join(
+        f"<tr><td>{esc(item.item_type)}</td><td>{esc(item.title)}</td><td>{esc(item.trust_level)}</td><td><pre>{esc(item.snippet)}</pre></td></tr>"
+        for item in results
+    )
+    body = f"""<h1>Memory search</h1><p><a class='button secondary' href='/brain/search'>Search again</a></p>
+<p class='muted'>{len(results)} result(s) for <code>{esc(query)}</code>.</p>
+<table><thead><tr><th>Type</th><th>Title</th><th>Trust</th><th>Evidence</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(
+        body, title="Memory search", guide_context={"mode": "forge_guide", "projectId": project_id or "cli-ui-forge"}
+    )
+
+
+def render_brain_timeline() -> bytes:
+    brain = get_brain()
+    events = brain.list_events(limit=100)
+    episodes = brain.list_episodes(limit=100)
+    event_rows = "".join(
+        f"<tr><td>{esc(item['created_at'])}</td><td>{esc(item['event_type'])}</td><td>{esc(item['application_id'])}</td><td>{esc(item['trust_level'])}</td><td><pre>{esc(json.dumps(item['payload'], sort_keys=True)[:800])}</pre></td></tr>"
+        for item in events
+    )
+    episode_rows = "".join(
+        f"<tr><td>{esc(item['updated_at'])}</td><td>{esc(item['application_id'])}</td><td>{esc(item['framework'])}</td><td>{esc(item['outcome'])}</td><td>{esc(item['confirmation_status'])}</td><td>{esc(item['summary'])}</td></tr>"
+        for item in episodes
+    )
+    body = f"""<h1>Experience timeline</h1><p><a class='button secondary' href='/brain'>Overview</a></p>
+<h2>Episodes</h2><table><thead><tr><th>Updated</th><th>Application</th><th>Framework</th><th>Outcome</th><th>Confirmation</th><th>Summary</th></tr></thead><tbody>{episode_rows}</tbody></table>
+<h2>Events</h2><table><thead><tr><th>Created</th><th>Event</th><th>Application</th><th>Trust</th><th>Evidence</th></tr></thead><tbody>{event_rows}</tbody></table>"""
+    return page(body, title="Experience timeline", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_patterns() -> bytes:
+    facts = get_brain().list_facts(limit=100)
+    rows = "".join(
+        f"<tr><td>{esc(item['statement'])}</td><td>{esc(item['confidence'])}</td><td>{esc(item['status'])}</td><td>{esc(item['version'])}</td><td>{esc(item['framework'] or 'any')}</td><td>{esc(', '.join(item['supporting_episode_ids']))}</td><td><pre>{esc(json.dumps(item['last_evaluation'], sort_keys=True))}</pre></td></tr>"
+        for item in facts
+    )
+    body = f"""<h1>Learned patterns</h1><p><a class='button secondary' href='/brain'>Overview</a></p>
+<p class='muted'>Semantic memories stay evidence-backed, versioned, and scoped. Rejected or quarantined memories remain traceable but are excluded from normal retrieval.</p>
+<table><thead><tr><th>Statement</th><th>Confidence</th><th>Status</th><th>Version</th><th>Framework</th><th>Evidence</th><th>Last evaluation</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(body, title="Learned patterns", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_skills() -> bytes:
+    registry = get_skill_registry()
+    skills = registry.register_builtins()
+    rows = "".join(
+        f"<tr><td><a href='/brain/skills/{esc(skill.skill_id)}'>{esc(skill.skill_id)}</a></td><td>{esc(skill.status)}</td><td>{esc('enabled' if skill.enabled else 'disabled')}</td><td>{esc(skill.trust_level)}</td><td>{esc(skill.license)}</td><td>{esc(', '.join(skill.supported_frameworks) or 'general')}</td></tr>"
+        for skill in skills
+    )
+    body = f"""<h1>Skills</h1><p><a class='button secondary' href='/brain'>Overview</a></p>
+<table><thead><tr><th>Skill</th><th>Status</th><th>Enabled</th><th>Trust</th><th>License</th><th>Frameworks</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(body, title="Skills", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_skill_detail(skill_id: str, message: str = "") -> bytes:
+    registry = get_skill_registry()
+    registry.register_builtins()
+    try:
+        skill = registry.load_skill(skill_id)
+    except ValueError as exc:
+        return page(f"<h1>Skill not found</h1><p class='bad'>{esc(exc)}</p>", title="Skill not found")
+    msg = f"<p class='warn'>{esc(message)}</p>" if message else ""
+    form_action = "disable" if skill.enabled else "enable"
+    form_label = "Disable skill" if skill.enabled else "Enable skill"
+    body = f"""<h1>{esc(skill.skill_id)}</h1>{msg}<p><a class='button secondary' href='/brain/skills'>Skills</a></p>
+<div class='grid'>
+<div class='mini'><strong>Version</strong><p>{esc(skill.version)}</p></div>
+<div class='mini'><strong>Status</strong><p>{esc(skill.status)}</p></div>
+<div class='mini'><strong>Enabled</strong><p>{esc(skill.enabled)}</p></div>
+<div class='mini'><strong>Trust</strong><p>{esc(skill.trust_level)}</p></div>
+<div class='mini'><strong>License</strong><p>{esc(skill.license)}</p></div>
+<div class='mini'><strong>Content hash</strong><p><code>{esc(skill.content_hash)}</code></p></div>
+</div>
+<h2>Description</h2><p>{esc(skill.description)}</p>
+<h2>Permissions</h2><pre>{esc(json.dumps(skill.permissions, indent=2))}</pre>
+<h2>Frameworks</h2><pre>{esc(json.dumps(skill.supported_frameworks, indent=2))}</pre>
+<form method='post' action='/brain/skills/{esc(skill.skill_id)}/{form_action}'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button>{form_label}</button></form>"""
+    return page(body, title=skill.skill_id, guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_candidates(message: str = "") -> bytes:
+    candidates = get_brain().list_candidates()
+    rows = "".join(
+        f"<tr><td>{esc(item['candidate_id'])}</td><td>{esc(item['title'])}</td><td>{esc(item['status'])}</td><td>{esc(item['confidence'])}</td><td>{esc(item['statement'])}</td><td><form method='post' action='/brain/candidates/{esc(item['candidate_id'])}/evaluate'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Evaluate</button></form><form method='post' action='/brain/candidates/{esc(item['candidate_id'])}/approve'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Approve</button></form><form method='post' action='/brain/candidates/{esc(item['candidate_id'])}/reject'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Reject</button></form><form method='post' action='/brain/candidates/{esc(item['candidate_id'])}/quarantine'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Quarantine</button></form></td></tr>"
+        for item in candidates
+    )
+    msg = f"<p class='warn'>{esc(message)}</p>" if message else ""
+    body = f"""<h1>Improvement candidates</h1>{msg}<p><a class='button secondary' href='/brain'>Overview</a></p>
+<p class='muted'>Candidates are proposed changes. They require evaluation and review before promotion.</p>
+<table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Confidence</th><th>Statement</th><th>Review</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(
+        body, title="Improvement candidates", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"}
+    )
+
+
+def render_brain_feedback(message: str = "") -> bytes:
+    feedback = get_brain().list_feedback(limit=100)
+    rows = "".join(
+        f"<tr><td>{esc(item['created_at'])}</td><td>{esc(item['feedback_type'])}</td><td>{esc(item['target_type'])}</td><td>{esc(item['target_id'])}</td><td>{esc(item['rating'])}</td><td><pre>{esc(json.dumps(item['payload'], sort_keys=True))}</pre></td></tr>"
+        for item in feedback
+    )
+    msg = f"<p class='warn'>{esc(message)}</p>" if message else ""
+    body = f"""<h1>Feedback</h1>{msg}<p><a class='button secondary' href='/brain'>Overview</a></p>
+<form method='post' action='/brain/feedback'><input type='hidden' name='csrf' value='{esc(CSRF)}'>
+<label for='feedback_type'>Feedback type</label><select id='feedback_type' name='feedback_type'><option>helpful</option><option>not_helpful</option><option>correct</option><option>incorrect</option><option>generated_app_worked</option><option>generated_app_failed</option><option>field_type_corrected</option><option>flag_missing</option><option>flag_invented</option><option>ui_confusing</option><option>repair_successful</option><option>skill_recommendation_accepted</option><option>skill_recommendation_rejected</option></select>
+<label for='target_type'>Target type</label><input id='target_type' name='target_type' type='text' value='episode'>
+<label for='target_id'>Target ID</label><input id='target_id' name='target_id' type='text' required>
+<label for='rating'>Rating</label><input id='rating' name='rating' type='text' required>
+<label for='project_id'>Project</label><input id='project_id' name='project_id' type='text' value='cli-ui-forge'>
+<button>Record feedback</button></form>
+<h2>Recorded feedback</h2><table><thead><tr><th>Created</th><th>Type</th><th>Target</th><th>ID</th><th>Rating</th><th>Payload</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(body, title="Feedback", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
+
+
+def render_brain_controls(message: str = "") -> bytes:
+    brain = get_brain()
+    status = brain.status()
+    snapshots = brain.list_snapshots(limit=25)
+    rows = "".join(
+        f"<tr><td>{esc(item['snapshot_id'])}</td><td>{esc(item['project_id'])}</td><td>{esc(item['schema_version'])}</td><td>{esc(item['created_at'])}</td></tr>"
+        for item in snapshots
+    )
+    msg = f"<p class='warn'>{esc(message)}</p>" if message else ""
+    body = f"""<h1>Memory controls</h1>{msg}<p><a class='button secondary' href='/brain'>Overview</a></p>
+<div class='grid'>
+<div class='mini'><strong>Schema</strong><p>{status.schema_version}</p></div>
+<div class='mini'><strong>Integrity</strong><p>{esc(status.database_integrity)}</p></div>
+<div class='mini'><strong>FTS5</strong><p>{esc(status.fts5_available)}</p></div>
+<div class='mini'><strong>Embeddings</strong><p>{esc(status.embedding_backend)}</p></div>
+</div>
+<h2>Snapshot</h2><form method='post' action='/brain/controls/snapshot'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='reason' type='text' value='manual'><button>Create snapshot</button></form>
+<h2>Restore</h2><form method='post' action='/brain/controls/restore'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='snapshot_id' type='text' placeholder='snapshot id'><button>Restore snapshot</button></form>
+<h2>Export</h2><form method='post' action='/brain/controls/export'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='project_id' type='text' placeholder='project id or blank for all'><button>Export JSON</button></form>
+<h2>Import</h2><form method='post' action='/brain/controls/import'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='payload' type='text' placeholder='brain export JSON'><button>Import JSON</button></form>
+<h2>Rebuild</h2><form method='post' action='/brain/controls/rebuild-fts'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='project_id' type='text' placeholder='project id or blank for all'><button>Rebuild FTS index</button></form><form method='post' action='/brain/controls/rebuild-embeddings'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Rebuild embeddings</button></form><form method='post' action='/brain/controls/disable-semantic'><input type='hidden' name='csrf' value='{esc(CSRF)}'><button class='secondary'>Disable semantic retrieval</button></form>
+<h2>Delete</h2><form method='post' action='/brain/controls/delete-project'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='project_id' type='text' placeholder='project id'><input name='confirm' type='text' placeholder='DELETE'><button>Delete project memory</button></form>
+<h2>Tombstone</h2><form method='post' action='/brain/controls/tombstone'><input type='hidden' name='csrf' value='{esc(CSRF)}'><input name='target_type' type='text' placeholder='fact'><input name='target_id' type='text' placeholder='target id'><input name='reason' type='text' placeholder='reason'><button>Tombstone memory</button></form>
+<h2>Snapshots</h2><table><thead><tr><th>ID</th><th>Project</th><th>Schema</th><th>Created</th></tr></thead><tbody>{rows}</tbody></table>"""
+    return page(body, title="Memory controls", guide_context={"mode": "forge_guide", "projectId": "cli-ui-forge"})
 
 
 def render_analysis(item: Analysis) -> bytes:
@@ -416,6 +616,8 @@ def _settings_from_form(form: dict[str, list[str]]) -> AISettings:
 class Handler(BaseHTTPRequestHandler):
     def _form(self) -> dict[str, list[str]]:
         length = int(self.headers.get("Content-Length", "0"))
+        if length > 80_000:
+            raise ValueError("Request is too large.")
         return urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8"), keep_blank_values=True)
 
     def _json(self) -> dict[str, Any]:
@@ -456,6 +658,43 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/settings":
             self._send(render_settings())
             return
+        if path == "/brain":
+            self._send(render_brain_overview())
+            return
+        if path == "/brain/search":
+            self._send(render_brain_search())
+            return
+        if path == "/brain/timeline":
+            self._send(render_brain_timeline())
+            return
+        if path == "/brain/patterns":
+            self._send(render_brain_patterns())
+            return
+        if path == "/brain/skills":
+            self._send(render_brain_skills())
+            return
+        if path.startswith("/brain/skills/"):
+            skill_id = urllib.parse.unquote(path[len("/brain/skills/") :])
+            if "/" in skill_id or not skill_id:
+                self._send(page("<h1>Not found</h1>"), 404)
+                return
+            self._send(render_brain_skill_detail(skill_id))
+            return
+        if path == "/brain/candidates":
+            self._send(render_brain_candidates())
+            return
+        if path == "/brain/feedback":
+            self._send(render_brain_feedback())
+            return
+        if path == "/brain/controls":
+            self._send(render_brain_controls())
+            return
+        if path.startswith("/api/brain/"):
+            self._handle_brain_get(path, urllib.parse.urlparse(self.path).query)
+            return
+        if path == "/api/skills" or path.startswith("/api/skills/"):
+            self._handle_skills_get(path)
+            return
         if path == "/api/ai/status":
             settings = load_ai_settings()
             self._send_json(
@@ -491,9 +730,31 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/ai/"):
             self._handle_ai_post(path)
             return
-        form = self._form()
+        if path.startswith("/api/brain/") or path.startswith("/api/skills/"):
+            self._handle_brain_or_skill_post(path)
+            return
+        try:
+            form = self._form()
+        except ValueError as exc:
+            self._send(page(f"<h1>{esc(exc)}</h1>"), 400)
+            return
         if form.get("csrf", [""])[0] != CSRF:
             self._send(page("<h1>Invalid session token</h1>"), 403)
+            return
+        if path == "/brain/search":
+            self._send(render_brain_search_results(form))
+            return
+        if path == "/brain/feedback":
+            self._handle_brain_feedback_form(form)
+            return
+        if path.startswith("/brain/candidates/"):
+            self._handle_brain_candidate_form(path)
+            return
+        if path.startswith("/brain/skills/"):
+            self._handle_brain_skill_form(path)
+            return
+        if path.startswith("/brain/controls/"):
+            self._handle_brain_controls_form(path, form)
             return
         if path == "/settings":
             try:
@@ -520,7 +781,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(render_home(str(exc)), 400)
                 return
             ANALYSES[item.analysis_id] = item
-            get_storage().record_analysis(item.to_dict())
+            storage = get_storage()
+            storage.record_analysis(item.to_dict())
+            brain = storage.brain()
+            episode_id = episode_from_analysis(brain, item)
+            brain.append_event(
+                "target_analyzed",
+                item.to_dict(),
+                project_id="cli-ui-forge",
+                application_id=item.display_name,
+                episode_id=episode_id,
+                trust_level="deterministically_observed",
+                provenance={"source": "server.analyze"},
+            )
             self._send(render_analysis(item))
             return
         if path == "/generate":
@@ -534,8 +807,26 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send(page(f"<h1>Generation failed</h1><pre>{esc(exc)}</pre>"), 500)
                 return
-            get_storage().record_generation(
+            storage = get_storage()
+            storage.record_generation(
                 {"analysis_id": cached.analysis_id, "app_id": Path(result["app_dir"]).name, **result}
+            )
+            brain = storage.brain()
+            episode_id = episode_from_analysis(
+                brain,
+                cached,
+                outcome="success",
+                confirmation_status="generated",
+                generator_config={"guide_enabled": form.get("guide_enabled", [""])[0] == "yes", **result},
+            )
+            brain.append_event(
+                "wrapper_generated",
+                {"analysis_id": cached.analysis_id, **result},
+                project_id="cli-ui-forge",
+                application_id=cached.display_name,
+                episode_id=episode_id,
+                trust_level="deterministically_observed",
+                provenance={"source": "server.generate"},
             )
             locations = "".join(
                 f"<li><strong>{esc(key)}:</strong> <code>{esc(value or 'not created')}</code></li>"
@@ -583,6 +874,318 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": str(exc)}, 400)
             return
         self._send_json(response.to_dict())
+
+    def _handle_brain_get(self, path: str, query: str = "") -> None:
+        brain = get_brain()
+        params = urllib.parse.parse_qs(query, keep_blank_values=True)
+        project_id = params.get("project_id", [""])[0][:160] or None
+        if path == "/api/brain/status":
+            self._send_json(brain.status().to_dict())
+            return
+        if path == "/api/brain/events":
+            self._send_json({"events": brain.list_events(project_id=project_id, limit=100)})
+            return
+        if path == "/api/brain/episodes":
+            self._send_json({"episodes": brain.list_episodes(project_id=project_id, limit=100)})
+            return
+        if path == "/api/brain/memories":
+            results = [
+                item.to_dict() for item in brain.search("", {"project_id": project_id} if project_id else {}, limit=50)
+            ]
+            self._send_json({"memories": results})
+            return
+        if path == "/api/brain/feedback":
+            self._send_json({"feedback": brain.list_feedback(project_id=project_id, limit=100)})
+            return
+        if path == "/api/brain/snapshots":
+            self._send_json({"snapshots": brain.list_snapshots(project_id=project_id, limit=100)})
+            return
+        if path == "/api/brain/candidates":
+            self._send_json({"candidates": brain.list_candidates(project_id=project_id)})
+            return
+        self._send_json({"error": "Not found"}, 404)
+
+    def _handle_skills_get(self, path: str) -> None:
+        registry = get_skill_registry()
+        try:
+            registry.register_builtins()
+            if path == "/api/skills":
+                self._send_json({"skills": [skill.to_dict() for skill in registry.list_skills()]})
+                return
+            if path == "/api/skills/recommendations":
+                params = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query, keep_blank_values=True)
+                context = {
+                    "framework": params.get("framework", [""])[0][:80],
+                    "language": params.get("language", [""])[0][:80],
+                    "packaging_target": params.get("packaging_target", [""])[0][:120],
+                    "interactive": params.get("interactive", [""])[0].lower() in {"1", "true", "yes"},
+                    "previous_failure": params.get("previous_failure", [""])[0].lower() in {"1", "true", "yes"},
+                }
+                self._send_json({"recommendations": registry.recommend(context)})
+                return
+            prefix = "/api/skills/"
+            skill_id = urllib.parse.unquote(path[len(prefix) :])
+            if "/" in skill_id or not skill_id:
+                self._send_json({"error": "Not found"}, 404)
+                return
+            self._send_json({"skill": registry.load_skill(skill_id).to_dict()})
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+
+    def _handle_brain_or_skill_post(self, path: str) -> None:
+        if not self._csrf_header_ok():
+            self._send_json({"error": "Invalid session token"}, 403)
+            return
+        try:
+            payload = self._json()
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json({"error": str(exc)}, 400)
+            return
+        try:
+            if path == "/api/brain/search":
+                query = str(payload.get("query", ""))[:1000]
+                filters = payload.get("filters", {}) if isinstance(payload.get("filters"), dict) else {}
+                results = [item.to_dict() for item in get_brain().search(query, filters, limit=25)]
+                self._send_json({"results": results})
+                return
+            if path == "/api/brain/feedback":
+                feedback = record_feedback(
+                    get_brain(),
+                    str(payload.get("feedback_type", ""))[:120],
+                    str(payload.get("target_type", ""))[:80],
+                    str(payload.get("target_id", ""))[:160],
+                    str(payload.get("rating", ""))[:80],
+                    payload.get("payload") if isinstance(payload.get("payload"), dict) else {},
+                    project_id=str(payload.get("project_id") or "cli-ui-forge")[:160],
+                )
+                get_storage().record_audit({"event": "brain_feedback_recorded", "feedback_id": feedback.feedback_id})
+                self._send_json({"feedback": feedback.to_dict()})
+                return
+            if path == "/api/brain/rebuild-fts":
+                project_id = str(payload.get("project_id") or "")[:160] or None
+                indexed = get_brain().rebuild_fts(project_id)
+                get_storage().record_audit({"event": "brain_fts_rebuilt", "indexed_items": indexed})
+                self._send_json({"indexed_items": indexed})
+                return
+            if path == "/api/brain/snapshot":
+                snapshot_id = get_brain().create_snapshot(str(payload.get("reason") or "manual")[:120])
+                get_storage().record_audit({"event": "brain_snapshot_created", "snapshot_id": snapshot_id})
+                self._send_json({"snapshot_id": snapshot_id})
+                return
+            if path == "/api/brain/export":
+                project_id = str(payload.get("project_id") or "")[:160] or None
+                self._send_json({"export": get_brain().export_project(project_id)})
+                return
+            if path == "/api/brain/import":
+                import_payload = payload.get("export")
+                if not isinstance(import_payload, dict):
+                    self._send_json({"error": "Import payload must be an export object."}, 400)
+                    return
+                get_brain().import_payload(import_payload)
+                get_storage().record_audit({"event": "brain_import_completed"})
+                self._send_json({"ok": True})
+                return
+            prefix = "/api/brain/candidates/"
+            if path.startswith(prefix):
+                suffix = path[len(prefix) :]
+                candidate_id, _, action = suffix.partition("/")
+                candidate_id = urllib.parse.unquote(candidate_id)[:160]
+                brain = get_brain()
+                if action == "evaluate":
+                    evaluation = EvaluationService(brain).evaluate(candidate_id)
+                    get_storage().record_audit({"event": "brain_candidate_evaluated", "candidate_id": candidate_id})
+                    self._send_json({"evaluation": evaluation.to_dict()})
+                    return
+                if action == "approve":
+                    fact_id = PromotionService(brain).approve(candidate_id)
+                    get_storage().record_audit(
+                        {"event": "brain_candidate_approved", "candidate_id": candidate_id, "fact_id": fact_id}
+                    )
+                    self._send_json({"fact_id": fact_id})
+                    return
+                if action == "reject":
+                    PromotionService(brain).reject(candidate_id)
+                    get_storage().record_audit({"event": "brain_candidate_rejected", "candidate_id": candidate_id})
+                    self._send_json({"ok": True})
+                    return
+                if action == "quarantine":
+                    PromotionService(brain).quarantine(candidate_id)
+                    get_storage().record_audit({"event": "brain_candidate_quarantined", "candidate_id": candidate_id})
+                    self._send_json({"ok": True})
+                    return
+                if action == "request-more-evidence":
+                    PromotionService(brain).request_more_evidence(candidate_id)
+                    get_storage().record_audit(
+                        {"event": "brain_candidate_more_evidence_requested", "candidate_id": candidate_id}
+                    )
+                    self._send_json({"ok": True})
+                    return
+            if path.startswith("/api/skills/"):
+                suffix = path[len("/api/skills/") :]
+                if suffix == "install-candidate":
+                    self._send_json(
+                        {"error": "Candidate skill installation requires a reviewed local skill path."}, 400
+                    )
+                    return
+                skill_id, _, action = suffix.partition("/")
+                registry = get_skill_registry()
+                registry.register_builtins()
+                if action == "enable":
+                    registry.enable(urllib.parse.unquote(skill_id))
+                    get_storage().record_audit({"event": "brain_skill_enabled", "skill_id": skill_id})
+                    self._send_json({"ok": True})
+                    return
+                if action == "disable":
+                    registry.disable(urllib.parse.unquote(skill_id))
+                    get_storage().record_audit({"event": "brain_skill_disabled", "skill_id": skill_id})
+                    self._send_json({"ok": True})
+                    return
+            self._send_json({"error": "Not found"}, 404)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+
+    def _handle_brain_feedback_form(self, form: dict[str, list[str]]) -> None:
+        try:
+            feedback = record_feedback(
+                get_brain(),
+                form.get("feedback_type", [""])[0][:120],
+                form.get("target_type", [""])[0][:80],
+                form.get("target_id", [""])[0][:160],
+                form.get("rating", [""])[0][:80],
+                {},
+                project_id=form.get("project_id", ["cli-ui-forge"])[0][:160] or "cli-ui-forge",
+            )
+            get_storage().record_audit({"event": "brain_feedback_recorded", "feedback_id": feedback.feedback_id})
+            self._send(render_brain_feedback("Feedback recorded."))
+        except ValueError as exc:
+            self._send(render_brain_feedback(str(exc)), 400)
+
+    def _handle_brain_candidate_form(self, path: str) -> None:
+        suffix = path[len("/brain/candidates/") :]
+        candidate_id, _, action = suffix.partition("/")
+        candidate_id = urllib.parse.unquote(candidate_id)[:160]
+        brain = get_brain()
+        try:
+            if action == "evaluate":
+                evaluation = EvaluationService(brain).evaluate(candidate_id)
+                get_storage().record_audit({"event": "brain_candidate_evaluated", "candidate_id": candidate_id})
+                self._send(render_brain_candidates(f"Evaluation passed: {evaluation.passed}"))
+                return
+            if action == "approve":
+                fact_id = PromotionService(brain).approve(candidate_id)
+                get_storage().record_audit(
+                    {"event": "brain_candidate_approved", "candidate_id": candidate_id, "fact_id": fact_id}
+                )
+                self._send(render_brain_candidates(f"Promoted as {fact_id}."))
+                return
+            if action == "reject":
+                PromotionService(brain).reject(candidate_id)
+                get_storage().record_audit({"event": "brain_candidate_rejected", "candidate_id": candidate_id})
+                self._send(render_brain_candidates("Candidate rejected."))
+                return
+            if action == "quarantine":
+                PromotionService(brain).quarantine(candidate_id)
+                get_storage().record_audit({"event": "brain_candidate_quarantined", "candidate_id": candidate_id})
+                self._send(render_brain_candidates("Candidate quarantined."))
+                return
+            self._send(page("<h1>Not found</h1>"), 404)
+        except ValueError as exc:
+            self._send(render_brain_candidates(str(exc)), 400)
+
+    def _handle_brain_skill_form(self, path: str) -> None:
+        suffix = path[len("/brain/skills/") :]
+        skill_id, _, action = suffix.partition("/")
+        skill_id = urllib.parse.unquote(skill_id)
+        registry = get_skill_registry()
+        registry.register_builtins()
+        try:
+            if action == "enable":
+                registry.enable(skill_id)
+                get_storage().record_audit({"event": "brain_skill_enabled", "skill_id": skill_id})
+                self._send(render_brain_skill_detail(skill_id, "Skill enabled."))
+                return
+            if action == "disable":
+                registry.disable(skill_id)
+                get_storage().record_audit({"event": "brain_skill_disabled", "skill_id": skill_id})
+                self._send(render_brain_skill_detail(skill_id, "Skill disabled."))
+                return
+            self._send(page("<h1>Not found</h1>"), 404)
+        except ValueError as exc:
+            self._send(render_brain_skill_detail(skill_id, str(exc)), 400)
+
+    def _handle_brain_controls_form(self, path: str, form: dict[str, list[str]]) -> None:
+        brain = get_brain()
+        action = path[len("/brain/controls/") :]
+        try:
+            if action == "snapshot":
+                snapshot_id = brain.create_snapshot(form.get("reason", ["manual"])[0][:120] or "manual")
+                get_storage().record_audit({"event": "brain_snapshot_created", "snapshot_id": snapshot_id})
+                self._send(render_brain_controls(f"Snapshot created: {snapshot_id}"))
+                return
+            if action == "restore":
+                snapshot_id = form.get("snapshot_id", [""])[0][:160]
+                brain.create_snapshot("before_restore")
+                brain.restore_snapshot(snapshot_id)
+                get_storage().record_audit({"event": "brain_snapshot_restored", "snapshot_id": snapshot_id})
+                self._send(render_brain_controls(f"Snapshot restored: {snapshot_id}"))
+                return
+            if action == "export":
+                project_id = form.get("project_id", [""])[0][:160] or None
+                exported = json.dumps(brain.export_project(project_id), indent=2, sort_keys=True)
+                self._send(
+                    page(
+                        f"<h1>Memory export</h1><p><a class='button secondary' href='/brain/controls'>Controls</a></p><pre>{esc(exported)}</pre>",
+                        title="Memory export",
+                    )
+                )
+                return
+            if action == "import":
+                raw = form.get("payload", [""])[0]
+                payload = json.loads(raw)
+                if not isinstance(payload, dict):
+                    raise ValueError("Import payload must be a JSON object.")
+                brain.import_payload(payload)
+                get_storage().record_audit({"event": "brain_import_completed"})
+                self._send(render_brain_controls("Memory import completed."))
+                return
+            if action == "rebuild-fts":
+                project_id = form.get("project_id", [""])[0][:160] or None
+                indexed = brain.rebuild_fts(project_id)
+                get_storage().record_audit({"event": "brain_fts_rebuilt", "indexed_items": indexed})
+                self._send(render_brain_controls(f"FTS index rebuilt for {indexed} item(s)."))
+                return
+            if action == "rebuild-embeddings":
+                get_storage().record_audit({"event": "brain_embeddings_rebuild_skipped", "reason": "disabled"})
+                self._send(
+                    render_brain_controls("Semantic embeddings are disabled until explicit local model approval.")
+                )
+                return
+            if action == "disable-semantic":
+                get_storage().record_audit({"event": "brain_semantic_retrieval_disabled"})
+                self._send(
+                    render_brain_controls("Semantic retrieval disabled; keyword and metadata retrieval remain active.")
+                )
+                return
+            if action == "delete-project":
+                project_id = form.get("project_id", [""])[0][:160]
+                if not project_id or form.get("confirm", [""])[0] != "DELETE":
+                    raise ValueError("Project deletion requires a project id and DELETE confirmation.")
+                brain.delete_project_memory(project_id)
+                get_storage().record_audit({"event": "brain_project_memory_deleted", "project_id": project_id})
+                self._send(render_brain_controls(f"Deleted project memory for {project_id}."))
+                return
+            if action == "tombstone":
+                tombstone_id = brain.tombstone(
+                    form.get("target_type", [""])[0][:80],
+                    form.get("target_id", [""])[0][:160],
+                    form.get("reason", [""])[0][:500] or "manual tombstone",
+                )
+                get_storage().record_audit({"event": "brain_memory_tombstoned", "tombstone_id": tombstone_id})
+                self._send(render_brain_controls(f"Tombstone recorded: {tombstone_id}"))
+                return
+            self._send(page("<h1>Not found</h1>"), 404)
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send(render_brain_controls(str(exc)), 400)
 
     def log_message(self, fmt: str, *args: object) -> None:
         print(f"[forge] {fmt % args}")

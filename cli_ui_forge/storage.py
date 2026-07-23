@@ -5,6 +5,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from .brain.migrations import run_migrations
+from .brain.repository import BrainRepository
 from .safety import redact_mapping
 
 
@@ -66,8 +68,12 @@ class Storage:
             )
             """
         )
+        run_migrations(conn)
         conn.commit()
         return conn
+
+    def brain(self) -> BrainRepository:
+        return BrainRepository(self.path)
 
     def record_analysis(self, payload: dict[str, Any]) -> None:
         with self._connect() as conn:

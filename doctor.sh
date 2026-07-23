@@ -35,6 +35,7 @@ import ipaddress
 import json
 import os
 import shutil
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -94,4 +95,50 @@ except (OSError, TimeoutError, urllib.error.URLError, json.JSONDecodeError) as e
     print(f"Configured model: {model} (not checked)")
     print("CLI UI Forge still works without the AI guide. Install the optional model to receive natural-language explanations.")
     print(f"Suggested model install: ollama pull {DEFAULT_MODEL}")
+
+data_dir = Path(os.environ.get("CLI_UI_FORGE_DATA_DIR") or Path.home() / ".local" / "share" / "cli-ui-forge")
+db_path = data_dir / "state.sqlite3"
+snapshot_dir = data_dir / "snapshots"
+try:
+    from cli_ui_forge.brain.embeddings import OptionalEmbeddingBackend
+    from cli_ui_forge.brain.skills import SkillRegistry
+    from cli_ui_forge.storage import Storage
+
+    storage = Storage(db_path)
+    brain = storage.brain()
+    registry = SkillRegistry(Path.cwd() / "skills", brain)
+    skills = registry.register_builtins()
+    invalid_skills = registry.invalid_skills()
+    brain_status = brain.status()
+    embedding_status = OptionalEmbeddingBackend(enabled=False).status()
+    try:
+        json.dumps(brain.export_project("cli-ui-forge"))
+        export_health = "ok"
+    except (TypeError, ValueError, sqlite3.Error) as exc:
+        export_health = f"failed ({exc})"
+    pending_candidates = len(
+        [
+            item
+            for item in brain.list_candidates()
+            if item.get("status") in {"candidate", "testing", "more_evidence_requested"}
+        ]
+    )
+    quarantined_skills = len([item for item in skills if item.status == "quarantined"])
+    print(f"Brain schema version: {brain_status.schema_version}")
+    print(f"Brain database integrity: {brain_status.database_integrity}")
+    print(f"Brain FTS5 status: {'available' if brain_status.fts5_available else 'unavailable'}")
+    print(f"sqlite-vec availability: {'available' if brain_status.sqlite_vec_available else 'not installed'}")
+    print(f"Embedding backend: {embedding_status.backend}")
+    print(f"Embedding model availability: {'available' if embedding_status.model_available else 'not configured'}")
+    print(f"Memory size: {brain_status.memory_size_bytes} bytes")
+    print(f"Snapshot directory: {snapshot_dir}")
+    print(f"Skill count: {len(skills)}")
+    print(f"Invalid skills: {len(invalid_skills)}")
+    print(f"Quarantined skills: {quarantined_skills}")
+    print(f"Pending migrations: {brain_status.pending_migrations}")
+    print(f"Pending candidates: {pending_candidates}")
+    print(f"Last successful evaluation: {brain_status.last_successful_evaluation or 'none'}")
+    print(f"Memory export health: {export_health}")
+except Exception as exc:
+    print(f"Second Brain checks: unavailable ({exc})")
 PY

@@ -50,6 +50,9 @@ def build_fallback_response(
         answer = _documentation_answer(context)
     else:
         answer = _forge_answer(request)
+    memory_note = _memory_note(request, context)
+    if memory_note:
+        answer = answer + "\n" + memory_note
     warnings = [warning] if warning else []
     if request.explanation_level == "beginner":
         confidence = "high" if analysis or request.mode == "forge_guide" else "medium"
@@ -186,6 +189,32 @@ def _documentation_answer(context: GuideContext) -> str:
             "No matching local documentation excerpt was found. The built-in guide can still explain the main workflow."
         )
     return "I found matching local documentation in: " + ", ".join(item.label for item in docs[:6]) + "."
+
+
+def _memory_note(request: GuideRequest, context: GuideContext) -> str:
+    text = request.question.lower()
+    asks_for_experience = any(
+        needle in text
+        for needle in (
+            "before",
+            "usually",
+            "learn",
+            "learned",
+            "skill",
+            "fix",
+            "previous",
+            "similar",
+            "why did you choose",
+        )
+    )
+    if not asks_for_experience:
+        return ""
+    if not any(item.source_type == "second_brain_memory" for item in context.evidence):
+        return ""
+    return (
+        "Previous project experience: I found matching Second Brain memories. Treat them as separate evidence from the "
+        "current app, and review the Why this answer? panel for provenance."
+    )
 
 
 def _field_label(field: CliField) -> str:
