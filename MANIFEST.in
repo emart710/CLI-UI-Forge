@@ -1,0 +1,25 @@
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+include CODE_OF_CONDUCT.md
+include ROADMAP.md
+include SUPPORT.md
+include THIRD_PARTY_NOTICES.md
+include doctor.sh
+include install.sh
+include uninstall.sh
+include run.py
+recursive-include docs *.md *.json *.svg
+recursive-include examples *.py
+recursive-include skills SKILL.md skill.json
+recursive-include .github *.md *.yml
+prune .git
+prune .mypy_cache
+prune .pytest_cache
+prune .ruff_cache
+prune .venv
+prune dist
+prune htmlcov
+prune logs

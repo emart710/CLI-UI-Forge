@@ -23,7 +23,7 @@ from .brain.evaluation import EvaluationService
 from .brain.feedback import record_feedback
 from .brain.promotion import PromotionService
 from .brain.retrieval import HybridRetriever, RetrievalRequest
-from .brain.skills import SkillRegistry
+from .brain.skills import SkillRegistry, default_skills_root
 from .discovery import DiscoveryService
 from .generator import generate_app
 from .models import Analysis
@@ -70,7 +70,7 @@ def get_discovery() -> DiscoveryService:
 
 
 def get_skill_registry() -> SkillRegistry:
-    return SkillRegistry(REPO_ROOT / "skills", get_brain())
+    return SkillRegistry(default_skills_root(REPO_ROOT / "skills"), get_brain())
 
 
 def load_ai_settings() -> AISettings:

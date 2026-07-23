@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -247,6 +248,18 @@ class SkillRegistry:
         if not row:
             return {}
         return {"status": str(row["status"]), "enabled": bool(row["enabled"])}
+
+
+def default_skills_root(preferred: Path | None = None) -> Path:
+    if preferred and preferred.exists():
+        return preferred.expanduser().resolve()
+    try:
+        packaged = resources.files("cli_ui_forge").joinpath("builtin_skills")
+    except ModuleNotFoundError:
+        return (preferred or Path("skills")).expanduser().resolve()
+    if packaged.is_dir():
+        return Path(str(packaged)).resolve()
+    return (preferred or Path("skills")).expanduser().resolve()
 
 
 def validate_skill(path: Path) -> SkillRecord:

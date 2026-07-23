@@ -4,11 +4,7 @@ __pycache__/
 venv/
 .env
 .env.*
-dist/*
-!dist/
-!dist/cli-ui-forge-0.2.0.zip
-!dist/cli-ui-forge-0.2.0.tar.gz
-!dist/cli-ui-forge-0.2.0.sha256
+dist/
 build/
 *.egg-info/
 .coverage

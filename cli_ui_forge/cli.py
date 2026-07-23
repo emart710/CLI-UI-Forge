@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import sys
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from .brain.evaluation import EvaluationService
 from .brain.export import export_to_path, import_from_path
 from .brain.promotion import PromotionService
 from .brain.reflection import ReflectionService
-from .brain.skills import SkillRegistry, validate_skill
+from .brain.skills import SkillRegistry, default_skills_root, validate_skill
 from .discovery import DiscoveryService
 from .server import REPO_ROOT, _data_dir, main as server_main
 from .storage import Storage
@@ -19,7 +20,11 @@ from .studio import RepoToAppStudio
 
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in {"brain", "skills", "import", "apps", "repos", "sources", "recipes"}:
+    command_names = {"brain", "skills", "import", "apps", "doctor", "repos", "sources", "recipes"}
+    if not argv:
+        server_main()
+        return
+    if argv[0] not in command_names and argv[0] not in {"-h", "--help"}:
         server_main()
         return
     parser = _parser()
@@ -29,9 +34,14 @@ def main(argv: list[str] | None = None) -> None:
     if args.namespace == "brain":
         result = _brain_command(args, brain)
     elif args.namespace == "skills":
-        registry = SkillRegistry(REPO_ROOT / "skills", brain)
+        registry = SkillRegistry(default_skills_root(REPO_ROOT / "skills"), brain)
         registry.register_builtins()
         result = _skills_command(args, registry)
+    elif args.namespace == "doctor":
+        registry = SkillRegistry(default_skills_root(REPO_ROOT / "skills"), brain)
+        registry.register_builtins()
+        studio = RepoToAppStudio(storage.path, _data_dir(), brain)
+        result = _doctor_command(storage, brain, registry, studio)
     elif args.namespace in {"import", "apps"}:
         studio = RepoToAppStudio(storage.path, _data_dir(), brain)
         result = _studio_command(args, studio)
@@ -157,6 +167,8 @@ def _parser() -> argparse.ArgumentParser:
     _add_json(recipes_sub.add_parser("list", help="List terminal recipes"))
     inspect_recipe = _add_json(recipes_sub.add_parser("inspect", help="Inspect a terminal recipe"))
     inspect_recipe.add_argument("recipe_id")
+
+    _add_json(sub.add_parser("doctor", help="Run local installation and data-store diagnostics"))
     return parser
 
 
@@ -321,6 +333,27 @@ def _recipes_command(args: argparse.Namespace, discovery: DiscoveryService) -> d
     if args.command == "inspect":
         return {"recipe": discovery.get_terminal_recipe(args.recipe_id)}
     raise SystemExit("Unsupported recipes command.")
+
+
+def _doctor_command(storage: Storage, brain, registry: SkillRegistry, studio: RepoToAppStudio) -> dict[str, Any]:
+    brain_status = brain.status()
+    skills = registry.list_skills()
+    invalid_skills = registry.invalid_skills()
+    return {
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "data_dir": str(_data_dir()),
+        "database": str(storage.path),
+        "brain_schema_version": brain_status.schema_version,
+        "brain_database_integrity": brain_status.database_integrity,
+        "brain_fts5_available": brain_status.fts5_available,
+        "brain_pending_migrations": brain_status.pending_migrations,
+        "skills": len(skills),
+        "invalid_skills": len(invalid_skills),
+        "studio_schema_version": studio.status()["schema_version"],
+        "studio_projects": studio.status()["projects"],
+        "ok": brain_status.database_integrity == "ok" and not invalid_skills,
+    }
 
 
 def _emit(payload: dict[str, Any], *, as_json: bool) -> None:

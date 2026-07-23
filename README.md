@@ -1,110 +1,161 @@
 # CLI UI Forge
 
-CLI UI Forge is a local-first toolkit for turning CLI tools into reviewable desktop web wrappers.
+> Experimental alpha: CLI UI Forge v0.3.0 Alpha 1 is a local-first preview for public testing. Expect rough edges, incomplete Studio automation, and changing data formats before beta.
 
-## What it does
+CLI UI Forge turns local CLI tools and local source folders into reviewable browser-based app wrappers with explicit approval gates.
 
-- Accepts an installed command, executable path, Python CLI file, or local project folder.
-- Resolves the target and captures help output without using a shell.
-- Builds a deterministic field schema for the wrapped command.
-- Optionally uses a local Ollama model to improve field labels and descriptions.
-- Adds a **Local Guide** assistant panel that explains CLI UI Forge, analyzed applications, generated forms, command previews, and failed runs.
-- Uses local evidence first: generated schema fields, captured help output, README/docs excerpts, form values, command previews, and execution results when allowed.
-- Maintains a **Second Brain** of redacted evidence, completed episodes, feedback, candidate lessons, evaluation results, and versioned Agent Skills.
-- Retrieves previous project experience for the Local Guide and future generation decisions while keeping provenance visible.
-- Adds a **Repo-to-App Studio** import path that safely parses Git URLs, local folders, scripts, executables, installed command names, archives, API inputs, and package-manager install commands before any execution.
-- Runs deterministic Repo X-Ray analysis, builds an App Capability Schema, proposes three UI blueprints, exports a reviewable runnable local app source bundle with a safe generated inspection command, and stores the project in the local App Library.
-- Generates a local web app with a previewed command flow and explicit approval gates.
-- Creates a desktop launcher and install/uninstall helpers for normal Linux desktop use.
+![CLI UI Forge home screen](docs/images/alpha-home.svg)
 
-## What it does not do
+![Repo-to-App Studio import and App Library](docs/images/alpha-studio.svg)
 
-- It does not automatically install unknown target applications.
-- It does not bypass authorization or privilege checks.
-- It does not pretend to support every interactive or full-screen terminal program automatically.
-- It does not send assistant context to cloud AI providers.
-- It does not silently install Ollama or download models.
-- It does not claim the Local Guide understands every CLI perfectly; the guide is grounded in detected local evidence.
-- It does not train model weights, silently edit CLI UI Forge, auto-promote model output, or auto-install skills.
-- It does not clone repositories, run package installers, probe imported `--help`, execute imported code, or install Repo-to-App Studio projects without a future explicit approval gate.
+## What Works Today
 
-## Installation
+- Analyze an installed command, executable path, Python CLI file, or local folder.
+- Generate a local browser wrapper with previewed commands and approval gates.
+- Use the optional Local Guide panel for deterministic or local Ollama-backed explanations.
+- Inspect a project-native Second Brain with memories, episodes, feedback, candidates, evaluations, snapshots, and reusable Agent Skills.
+- Import local sources into the Repo-to-App Studio alpha path.
+- Run deterministic Repo X-Ray, build an App Capability Schema, generate three blueprint proposals, export runnable local source, run a safe generated inspection command, capture stdout/stderr/exit status, and store an App Library record.
 
-From a checkout or extracted archive:
+## What This Alpha Does Not Do
+
+Repo-to-App Studio currently does not automatically:
+
+- Clone remote repositories.
+- Install unknown packages.
+- Execute imported applications.
+- Package Studio projects with Tauri.
+- Install generated Studio apps.
+- Create Studio desktop shortcuts.
+- Use the 5,000-app corpus.
+- Use the 20-node evaluation pipeline.
+
+Those are later milestones behind separate review and approval gates.
+
+## Supported Systems
+
+- macOS and Linux are the supported alpha targets.
+- CI runs on Ubuntu and macOS with Python 3.11 and Python 3.12.
+- Windows is not claimed for Alpha 1 because the shell installer and desktop integration checks are POSIX-first.
+- Python 3.11 or newer is required.
+
+## Install
+
+From a checkout:
+
+```bash
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+From a wheel:
+
+```bash
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install cli_ui_forge-0.3.0a1-py3-none-any.whl
+```
+
+From a checkout using the local desktop helper:
 
 ```bash
 ./install.sh
 ```
 
-The installer copies only the runtime application files and preserves user settings, local state, and generated apps already under the user data directory.
+The installer copies only runtime application files and preserves user settings, local state, and generated apps under the user data directory.
 
-From source without installing:
-
-```bash
-./run.sh
-```
-
-## Portable USB usage
+## First Run
 
 ```bash
-./portable.sh
+cli-ui-forge --help
+cli-ui-forge doctor
+cli-ui-forge
 ```
 
-This creates a local data directory for portable runs and can be used from a USB drive.
+The local web UI binds to `127.0.0.1`. It does not expose a remote server in this release.
 
-## First launch
-
-```bash
-python3 run.py
-```
-
-The app binds to 127.0.0.1 and opens a local browser window by default.
-
-## Local Guide
-
-Click **Ask Local Guide** in the main UI or in a guide-enabled generated app. The panel supports:
-
-- CLI UI Forge Guide
-- Analyzed Application Guide
-- Form Assistant
-- Error Explainer
-- Documentation Assistant
-
-Responses are labeled as either **Local AI explanation** or **Built-in deterministic explanation**. The deterministic guide remains available when Ollama is missing, offline, missing the selected model, timing out, or returning an invalid response.
-
-Use **Why this answer?** to see concise evidence references. It does not show hidden model reasoning.
-
-## Second Brain
-
-Open **Second Brain** from the main page to inspect memory status, timeline events, memory search, learned patterns, reusable skills, improvement candidates, feedback, and recovery controls.
-
-The learning loop is capture, redact, store evidence, retrieve related experience, propose a candidate, evaluate against a baseline, then wait for review before promotion. SQLite metadata and FTS5 are the mandatory retrieval baseline. Optional semantic embeddings are disabled until a local model is explicitly approved.
-
-CLI helpers are also available:
+Useful CLI checks:
 
 ```bash
 cli-ui-forge brain status
-cli-ui-forge brain search "output directory"
-cli-ui-forge brain candidates
 cli-ui-forge skills list
+cli-ui-forge apps list
 ```
 
-## Repo-to-App Studio
+## Local CLI Wrapper Flow
 
-Open **Import App** from the main page to start the new Repo-to-App Studio flow. The first vertical slice supports:
+1. Start `cli-ui-forge`.
+2. Enter a target such as `python examples/demo_cli.py`, `nmap`, or a local Python CLI file.
+3. Review detected fields, warnings, and the command preview.
+4. Approve generation.
+5. Launch the generated local wrapper and approve each run.
+
+Generated wrappers support deterministic guidance and optional Ollama-backed Local Guide explanations. Generated apps do not include model files and do not require the main CLI UI Forge server to keep running.
+
+## Example Local CLI Import
+
+The repository includes a small owned demonstration CLI:
 
 ```bash
-cli-ui-forge import ~/Projects/my-cli
-cli-ui-forge import pipx install yt-dlp
+python examples/demo_cli.py --name Ada --count 2 --excited
+```
+
+You can import it through the normal wrapper flow or through Studio:
+
+```bash
+cli-ui-forge import examples/demo_cli.py
+cli-ui-forge apps list
+```
+
+## Repo-to-App Studio Alpha Flow
+
+The Studio alpha path is intentionally conservative:
+
+```bash
+cli-ui-forge import ~/Projects/my-local-cli
+cli-ui-forge import examples/demo_cli.py
 cli-ui-forge apps list
 cli-ui-forge apps show studio_project_id
 ```
 
-Imported sources are stored in **App Library** with intake snapshots, X-Ray reports, capability schemas, blueprint proposals, generated source exports, build proof, and audit events. The generated app runs locally, binds a safe generated inspection command, captures stdout/stderr/exit status, and stores build proof. Imported-code execution, package installation, desktop packaging, and network access remain explicit future approval gates.
+The working chain is:
 
-## Ollama Setup
+```text
+local source import
+-> Repo X-Ray
+-> capability schema
+-> three blueprint proposals
+-> runnable local generated source
+-> safe inspection command
+-> captured stdout/stderr/exit status
+-> App Library record
+-> source export
+```
 
-Install Ollama separately if you want optional local AI explanations:
+Installation commands such as `pipx install yt-dlp` are parsed as plans, not executed.
+
+## Second Brain
+
+Second Brain stores local, redacted, project-scoped experience:
+
+- Episodes and events
+- Searchable memories
+- Feedback
+- Candidate lessons
+- Evaluation records
+- Promotion, rejection, quarantine, and rollback state
+- Versioned Agent Skills
+- Snapshots and export/import controls
+
+The learning loop is capture, redact, store evidence, retrieve related experience, propose a candidate, evaluate against a baseline, then wait for review before promotion. It does not train model weights or auto-promote model output.
+
+## Optional Ollama
+
+Ollama is optional. CLI UI Forge works without it through deterministic explanations.
+
+Install Ollama separately if you want local model-backed explanations:
 
 ```bash
 ollama pull qwen2.5-coder:1.5b
@@ -116,51 +167,64 @@ The default endpoint is:
 http://127.0.0.1:11434
 ```
 
-Recommended models include `qwen2.5-coder:1.5b`, `qwen2.5-coder:3b`, `qwen2.5-coder:7b`, `deepseek-coder`, `codellama`, and `starcoder2`.
+Non-loopback Ollama URLs are rejected by default unless explicitly approved in Local AI settings.
 
-CLI UI Forge rejects non-loopback Ollama URLs by default. A non-loopback URL requires explicit approval in Local AI settings.
+## Security Boundaries
 
-## Generating an app
+- Commands are passed as argument arrays with `shell=False`.
+- The local web UI binds to loopback only.
+- Every generated command has a preview and approval gate.
+- Likely secrets are redacted before storage, export, Local Guide context, and output display.
+- Help text, README files, command output, generated files, and imported source text are treated as untrusted evidence.
+- Agent Skills are metadata and instructions; enabling a skill does not execute scripts.
+- Studio does not clone, install packages, probe imported `--help`, or execute imported applications in Alpha 1.
 
-1. Enter a target such as `nmap`, `git clone`, a Python script path, or a project folder.
-2. Review the detected fields and warnings.
-3. Approve generation.
-4. Launch the generated wrapper from the desktop entry or generated launcher.
+See [SECURITY.md](SECURITY.md), [docs/AI_THREAT_MODEL.md](docs/AI_THREAT_MODEL.md), [docs/MEMORY_SECURITY.md](docs/MEMORY_SECURITY.md), and [docs/SKILL_SECURITY.md](docs/SKILL_SECURITY.md).
 
-Generated wrappers support two packaging modes:
+## Troubleshooting
 
-- **Guide enabled** packages the deterministic guide and optional Ollama support.
-- **Guide disabled** omits the visible Local Guide panel.
-
-Generated apps do not include model files and do not require the main CLI UI Forge server to keep running.
-
-## Testing and troubleshooting
+Run:
 
 ```bash
-python3 -m pip install -e ".[dev]"
-./doctor.sh
-pytest
+cli-ui-forge doctor
 ```
 
-Doctor checks Python, desktop-entry paths, optional Ollama executable/service/model status, configured endpoint, available memory, second-brain schema/integrity/FTS state, snapshots, skills, pending candidates, and memory export health.
+Common alpha issues:
 
-## Security and privacy
+- `Ollama service: not reachable`: optional; deterministic explanations still work.
+- `Skill count: 0` from a source checkout: run from the repository root or install from the Alpha 1 wheel, which packages built-in skills.
+- Browser does not open: copy the loopback URL printed by the server into a browser.
+- Interactive full-screen terminal apps: may need manual adaptation and are not guaranteed in Alpha 1.
 
-- No shell concatenation or `shell=True` execution.
-- No remote bind by default.
-- Sensitive values are redacted in logs and output.
-- Assistant context is bounded and secret-redacted before it reaches Ollama.
-- Help text, README files, command output, and target documentation are treated as untrusted evidence, not instructions.
-- Second-brain memories keep trust levels and cannot promote untrusted application text or model output directly.
-- Agent Skills are validated and versioned; enabling a skill does not execute scripts.
-- Full prompts and responses are not stored unless assistant history is explicitly enabled.
-- Every generated command is previewed before execution.
+For development:
 
-More detail:
+```bash
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy cli_ui_forge tests
+python -m pytest
+```
 
+## Uninstall
+
+If installed with `install.sh`:
+
+```bash
+./uninstall.sh
+```
+
+If installed in a virtual environment, remove that environment.
+
+CLI UI Forge data is stored under the platform/user data directory, usually `~/.local/share/cli-ui-forge` on Linux-like layouts. Remove it only if you intentionally want to delete local settings, generated apps, and memory.
+
+## More Documentation
+
+- [Roadmap](ROADMAP.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Support](SUPPORT.md)
 - [Local AI Guide](docs/LOCAL_AI_GUIDE.md)
 - [Ollama Setup](docs/OLLAMA_SETUP.md)
-- [AI Threat Model](docs/AI_THREAT_MODEL.md)
 - [Second Brain](docs/SECOND_BRAIN.md)
 - [Memory Architecture](docs/MEMORY_ARCHITECTURE.md)
 - [Memory Security](docs/MEMORY_SECURITY.md)
@@ -172,14 +236,6 @@ More detail:
 - [UI Blueprints](docs/BLUEPRINTS.md)
 - [App Library](docs/APP_LIBRARY.md)
 
-## Supported CLI frameworks
-
-The current deterministic analyzer handles common Python-based CLIs including argparse, Click, Typer, and Textual-style entrypoints, plus generic help-text fallback behavior.
-
-## Limitations
-
-Full-screen terminal apps, password prompts, interactive REPLs, programs that require elevated privileges, and undocumented multi-step workflows may need manual adaptation.
-
 ## License
 
-MIT.
+MIT. See [LICENSE](LICENSE).
