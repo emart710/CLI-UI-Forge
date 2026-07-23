@@ -4,7 +4,7 @@
 - CLI UI Forge is a compact stdlib-based local web app.
 - The core engine contains deterministic analysis, help parsing, app generation, storage, safety classification, and release helpers.
 - Version 0.2.0 adds the Local Guide assistant without adding cloud AI dependencies.
-- Version 0.3.0 adds a project-native Second Brain and Agent Skills layer on a feature branch. It learns through evidence, retrieval, evaluated candidates, and reviewed promotion, not through uncontrolled self-modification.
+- Version 0.3.0 Alpha 1 adds a project-native Second Brain, Agent Skills layer, and first Repo-to-App Studio vertical slice. It learns through evidence, retrieval, evaluated candidates, and reviewed promotion, not through uncontrolled self-modification.
 
 ## Architecture
 - Core engine: target resolution, help capture, schema construction, execution safety, storage, and generated-app packaging.
@@ -13,7 +13,7 @@
 - Agent Skills: repository-native skill directories with `SKILL.md`, `skill.json`, validation, recommendations, enable/disable state, trust levels, permissions, and evaluation metadata.
 - Repo-to-App Studio: safe source intake, deterministic Repo X-Ray, App Capability Schema validation, blueprint proposals, runnable generated source export, safe generated command execution, App Library records, and Studio audit events.
 - UI shell: main local web interface plus generated browser UIs for wrapped commands.
-- Packaging: install/uninstall scripts, portable launcher helpers, desktop-entry generation, and release archives.
+- Packaging: install/uninstall scripts, portable launcher helpers, desktop-entry generation for the core wrapper flow, Python wheel/source distributions, and release archives attached through GitHub Releases.
 - Verification: pytest, Ruff, mypy, fake-Ollama tests, prompt-injection tests, fallback tests, and generated-app guide packaging tests.
 
 ## Local Guide Milestones
@@ -23,7 +23,7 @@
 4. Validate model responses and fall back on deterministic explanations when the model is unavailable, slow, invalid, or unsafe.
 5. Provide evidence references in the UI without exposing hidden reasoning.
 6. Package generated apps with Guide enabled or Guide disabled modes.
-7. Rebuild v0.2.0 archives after tests, Ruff, mypy, and `run.py --help` pass.
+7. Keep the Local Guide release proof green as part of the v0.3.0 alpha package, wheel, and source archive build.
 
 ## Second Brain Milestones
 1. Preserve existing v0.2.0 data while adding versioned memory migrations.

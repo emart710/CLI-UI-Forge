@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" role="img" aria-labelledby="title desc">
+  <title id="title">Repo-to-App Studio alpha flow</title>
+  <desc id="desc">A screenshot-style illustration of safe source import, Repo X-Ray, capability schema, blueprints, and App Library records.</desc>
+  <rect width="1280" height="760" fill="#101215"/>
+  <rect x="64" y="48" width="1152" height="664" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="96" y="106" fill="#111827" font-family="Arial, sans-serif" font-size="40" font-weight="700">Repo-to-App Studio</text>
+  <text x="96" y="142" fill="#475569" font-family="Arial, sans-serif" font-size="20">Alpha import flow: observe first, execute only safe generated inspection commands.</text>
+  <rect x="96" y="186" width="760" height="62" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="122" y="224" fill="#1f2937" font-family="Menlo, Consolas, monospace" font-size="19">examples/demo_cli.py</text>
+  <rect x="884" y="186" width="208" height="62" rx="8" fill="#2563eb"/>
+  <text x="944" y="224" fill="#ffffff" font-family="Arial, sans-serif" font-size="20" font-weight="700">Import</text>
+  <g font-family="Arial, sans-serif">
+    <rect x="96" y="306" width="210" height="126" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="120" y="350" fill="#1d4ed8" font-size="23" font-weight="700">Repo X-Ray</text>
+    <text x="120" y="382" fill="#475569" font-size="17">Static inspection</text>
+    <rect x="334" y="306" width="210" height="126" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+    <text x="358" y="350" fill="#15803d" font-size="23" font-weight="700">Schema</text>
+    <text x="358" y="382" fill="#475569" font-size="17">Versioned contract</text>
+    <rect x="572" y="306" width="210" height="126" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+    <text x="596" y="350" fill="#c2410c" font-size="23" font-weight="700">Blueprints</text>
+    <text x="596" y="382" fill="#475569" font-size="17">Three proposals</text>
+    <rect x="810" y="306" width="282" height="126" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+    <text x="834" y="350" fill="#6d28d9" font-size="23" font-weight="700">Runnable Source</text>
+    <text x="834" y="382" fill="#475569" font-size="17">Safe inspection command</text>
+  </g>
+  <rect x="96" y="494" width="996" height="128" rx="8" fill="#0f172a"/>
+  <text x="126" y="536" fill="#f8fafc" font-family="Arial, sans-serif" font-size="24" font-weight="700">App Library record</text>
+  <text x="126" y="574" fill="#cbd5e1" font-family="Menlo, Consolas, monospace" font-size="18">stdout: project_id=studio_demo_cli | stderr: "" | exit_code: 0</text>
+  <text x="126" y="608" fill="#93c5fd" font-family="Arial, sans-serif" font-size="18">Source export, build proof, audit trail, and Second Brain event are stored locally.</text>
+</svg>

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+"""Repository-owned MIT demo CLI for CLI UI Forge alpha tests."""
+
 import argparse
 
 parser = argparse.ArgumentParser(description="Demo CLI for testing CLI UI Forge")

@@ -1,0 +1,23 @@
+{
+  "skill_id": "license-provenance-review",
+  "name": "license-provenance-review",
+  "version": "0.1.0",
+  "status": "built_in",
+  "origin": "project-native",
+  "license": "MIT",
+  "source_repository": "emart710/CLI-UI-Forge",
+  "source_commit": "v0.3.0-alpha.1",
+  "author": "CLI UI Forge contributors",
+  "trust_level": "system_verified",
+  "capabilities": ["license_review", "provenance"],
+  "permissions": [],
+  "supported_frameworks": ["generic"],
+  "input_schema": {"type": "research_record"},
+  "output_schema": {"type": "provenance_report"},
+  "test_suite": [],
+  "evaluation_score": 0.0,
+  "promotion_record": "built_in",
+  "dependencies": [],
+  "conflicts": [],
+  "rollback_version": ""
+}
