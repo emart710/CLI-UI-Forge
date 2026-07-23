@@ -7,6 +7,8 @@ from typing import Any
 
 from .brain.migrations import run_migrations
 from .brain.repository import BrainRepository
+from .discovery.migrations import run_discovery_migrations
+from .discovery.repository import DiscoveryRepository
 from .safety import redact_mapping
 from .studio.migrations import run_studio_migrations
 from .studio.repository import StudioRepository
@@ -72,6 +74,7 @@ class Storage:
         )
         run_migrations(conn)
         run_studio_migrations(conn)
+        run_discovery_migrations(conn)
         conn.commit()
         return conn
 
@@ -80,6 +83,9 @@ class Storage:
 
     def studio(self) -> StudioRepository:
         return StudioRepository(self.path)
+
+    def discovery(self) -> DiscoveryRepository:
+        return DiscoveryRepository(self.path)
 
     def record_analysis(self, payload: dict[str, Any]) -> None:
         with self._connect() as conn:
