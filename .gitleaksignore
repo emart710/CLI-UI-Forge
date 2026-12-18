@@ -1,0 +1,9 @@
+# gitleaks baseline: findings already in this repository's history on the
+# day secret scanning was added. Each line is a fingerprint
+# (commit:file:rule:line) and holds no secret value. CI and the pre-commit
+# hook skip these, so only new findings fail.
+#
+# Listing a finding here does not make it safe. If a line points at a real
+# key or token, rotate it. Add a line only after checking the finding is a
+# false positive or has been rotated: gitleaks git --redact -v prints the
+# fingerprint of each finding.

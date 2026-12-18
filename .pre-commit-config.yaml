@@ -1,0 +1,9 @@
+# Blocks a commit that adds a secret. Set up once per clone:
+#   pip install pre-commit    (or: pipx install pre-commit)
+#   pre-commit install
+# Run by hand on staged changes: pre-commit run gitleaks
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
