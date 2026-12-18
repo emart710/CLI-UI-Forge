@@ -908,6 +908,19 @@ def _settings_from_form(form: dict[str, list[str]]) -> AISettings:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def parse_request(self) -> bool:
+        # Refuse any Host that isn't this machine on this port, so a web page
+        # can't reach this server through DNS rebinding.
+        if not super().parse_request():
+            return False
+        port = getattr(self.server, "server_port", None)
+        host = (self.headers.get("Host") or "").strip().lower()
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
+        if host not in allowed:
+            self.send_error(421, "Misdirected Request")
+            return False
+        return True
+
     def _form(self) -> dict[str, list[str]]:
         length = int(self.headers.get("Content-Length", "0"))
         if length > 80_000:
